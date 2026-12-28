@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node check.mjs",
+    "cv": "node cv/build.mjs",
     "models": "python blender/textures.py && blender -b --factory-startup -P blender/build.py"
   },
   "dependencies": {
