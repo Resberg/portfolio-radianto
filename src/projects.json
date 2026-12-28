@@ -25,11 +25,13 @@
   "tools": "Illustrator, Blender",
   "images": [
    29,
-   163
+   163,
+   "mask-print"
   ],
   "captions": [
    "Final packaging visualization",
-   "Structural packaging dieline"
+   "Structural packaging dieline",
+   "Printed dielines before cutting"
   ],
   "cover": 29
  },
@@ -41,13 +43,45 @@
   "tools": "Illustrator, Blender",
   "images": [
    165,
-   250
+   250,
+   "pr-inside",
+   "pr-hardbox-a",
+   "pr-hardbox-b",
+   "pr-standee",
+   "pr-wrap",
+   "pr-measure"
   ],
   "captions": [
    "PR packaging concept and contents",
-   "Packaging construction drawings"
+   "Packaging construction drawings",
+   "Inside the finished box: masks, dolls and freebies",
+   "Outer box dieline, pink version",
+   "Outer box dieline, pink to purple version",
+   "Standee holder dieline with folding steps",
+   "Box wrap dieline",
+   "Measurement sketch"
   ],
   "cover": 165
+ },
+ {
+  "title": "Pasa Rame Entrance Gate",
+  "category": "Event",
+  "label": "Event design · Pasa Rame TGP · 2026",
+  "desc": "An airport-themed entrance gate for the 12th Pasa Rame TGP: a plane breaking through the clouds, with departure signs and mascots on both pillars. It went from a digital sketch to a measured drawing and then the built gate.",
+  "tools": "Clip Studio Paint",
+  "images": [
+   "gate-concept",
+   "gate-sketch",
+   "gate-structure",
+   "gate-photo"
+  ],
+  "captions": [
+   "Concept with measurements for production",
+   "First digital sketch",
+   "Pillar construction sketch",
+   "The finished gate at the event"
+  ],
+  "cover": "gate-concept"
  },
  {
   "title": "Medal Recap",
@@ -60,14 +94,20 @@
    168,
    169,
    170,
+   "medal-5",
+   "medal-6",
+   "medal-7",
    171
   ],
   "captions": [
    "Medal recap cover",
-   "Medal achievement post",
-   "Medal achievement post",
-   "Medal achievement post",
-   "Closing post"
+   "Gold medal: Hera Oktaviani Hermawan",
+   "Gold medal: Tyasadutya Dahayu Tillotama",
+   "Gold medal: Muhammad Radianto Alhalim",
+   "Silver medal: Moehammad Akbar Hambali",
+   "Bronze medal: Theo Dhiya Pratama",
+   "Bronze medal: M. Rivky Syaputra",
+   "Closing post: coach Ikhwan Lazuardy"
   ],
   "cover": 167
  },
@@ -86,20 +126,6 @@
    "Blender work process"
   ],
   "cover": 172
- },
- {
-  "title": "Table and Chairs",
-  "category": "3D",
-  "label": "3D visualization",
-  "desc": "Furniture modeling practice in Blender: wood and metal materials, floor reflections, and lighting.",
-  "tools": "Blender",
-  "images": [
-   174
-  ],
-  "captions": [
-   "Final furniture render"
-  ],
-  "cover": 174
  },
  {
   "title": "Editorial, Calendar, and 3D",

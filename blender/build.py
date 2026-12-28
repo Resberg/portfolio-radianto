@@ -225,19 +225,10 @@ for s in (-1, 1):
 ball("Bag_knot", bag, purple, (0, -.36, .05), (.09, .08, .1))
 tube("Bag_strap", bag, purple, [(-.74, 0, .1), (-.86, 0, .6), (-.6, 0, 1.3), (0, 0, 1.55), (.6, 0, 1.3), (.86, 0, .6), (.74, 0, .1)], .035)
 
-# ---- Chair ----
-chair = root("Chair")
-wood, metal = mat("wood", "#c98a3c", rough=.45), mat("steel", "#33383a", rough=.35, metal=.8)
-cube("Chair_seat", chair, wood, (0, 0, 0), (.95, .9, .07), .03)
-cube("Chair_back", chair, wood, (0, .5, .82), (.92, .06, .42), .028, (-.14, 0, 0))
-for s in (-1, 1):
-    tube(f"Chair_rail{s}", chair, metal, [(s * .4, .46, -1), (s * .4, .4, -.03), (s * .4, .43, .4), (s * .4, .55, 1.0)], .035, False)
-    tube(f"Chair_leg{s}", chair, metal, [(s * .4, -.44, -1), (s * .4, -.38, -.05), (s * .4, .4, -.05)], .035, False)
-    cube(f"Chair_brace{s}", chair, metal, (s * .4, 0, -.55), (.04, .84, .04), .01)
-
 # ---- Calendar: January flips away to reveal November ----
 W, H = 1.0, 2.0
 cal = root("Calendar")
+metal = mat("steel", "#33383a", rough=.35, metal=.8)
 plate("Cal_board", cal, (0, .04, 1), rect(-W / 2, -H, W / 2, 0), .03, paper, paper)
 plate("Cal_nov", cal, (0, .03, 1), rect(-W / 2 + .01, -H + .01, W / 2 - .01, -.0), .004, mat("cal_nov", tex="177.jpg", rough=.7), paper)
 jan = plate("Cal_jan", cal, (0, 0, 1.03), rect(-W / 2 + .01, -H - .02, W / 2 - .01, -.03), .004, mat("cal_jan", tex="176.jpg", rough=.5), paper)
@@ -264,7 +255,7 @@ bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), expo
 # Contact sheet so the models can be checked without opening Blender.
 import sys
 if "--preview" in sys.argv:
-    for i, o in enumerate((box, book, bag, chair, cal, sk)):
+    for i, o in enumerate((box, book, bag, cal, sk)):
         o.location = ((i % 4) * 2.6, 0, -(i // 4) * 2.9)
         if o.animation_data:
             for t in o.animation_data.nla_tracks:

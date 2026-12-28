@@ -17,8 +17,8 @@ history.scrollRestoration = 'manual'
 
 /* ---------- projects ---------- */
 const LOOK = [ // model (null = show the cover image) and background per project, same order as projects.json
-  ['Book', '#addac3'], ['Box', '#8f3f80', true], ['Bag', '#dba3cf'], [null, '#8fb4e8'],
-  [null, '#c4dd98'], ['Chair', '#263d32', true], ['Calendar', '#e8674a'], ['Sketch', '#ded9d0'],
+  ['Book', '#addac3'], ['Box', '#8f3f80', true], ['Bag', '#dba3cf'], [null, '#5b2a78', true],
+  [null, '#8fb4e8'], [null, '#c4dd98'], ['Calendar', '#e8674a'], ['Sketch', '#ded9d0'],
 ]
 const articles = projects.map((p, i) => {
   const [model, bg, dark] = LOOK[i]
@@ -42,7 +42,7 @@ const articles = projects.map((p, i) => {
 })
 $('#projects').append(...articles)
 
-const FILTERS = { All: 'All work', Packaging: 'Packaging', Books: 'Books & editorial', 'Social media': 'Social media', '3D': '3D', Illustration: 'Illustration' }
+const FILTERS = { All: 'All work', Packaging: 'Packaging', Books: 'Books & editorial', Event: 'Event design', 'Social media': 'Social media', '3D': '3D', Illustration: 'Illustration' }
 $('.filters').append(...Object.entries(FILTERS).map(([key, label]) => {
   const b = el('button', { type: 'button', textContent: label, onclick: () => {
     $$('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b))
@@ -75,7 +75,7 @@ dialog.addEventListener('close', () => lenis?.start())
 
 /* ---------- text pieces ---------- */
 $$('.hero h1 > span').forEach(s => s.replaceChildren(...[...s.textContent].map(c => el('b', { textContent: c }))))
-const skills = ['Packaging', 'Book design', 'Social media', '3D visualization', 'Illustration', 'Editorial']
+const skills = ['Packaging', 'Book design', 'Social media', 'Event design', '3D visualization', 'Illustration', 'Editorial']
 $('.ribbon-track').append(...[...skills, ...skills, ...skills, ...skills].map(t => el('span', { textContent: t })))
 
 /* ---------- scrolling ---------- */

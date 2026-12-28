@@ -11,7 +11,7 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils
 // Resting pose per model. `at` is the clip position (0-1) used to measure it.
 const POSES = {
   Box: { yaw: -0.5, at: 1 }, Book: { yaw: 0.25, at: 1 }, Bag: { yaw: -0.4 },
-  Chair: { yaw: 0.75, pitch: 0.18 }, Calendar: { yaw: 0.35 }, Sketch: { yaw: -0.3 },
+  Calendar: { yaw: 0.35 }, Sketch: { yaw: -0.3 },
 }
 
 /** Draws Blender models over the page. Every model follows the box of the DOM element (slot) it belongs to. */

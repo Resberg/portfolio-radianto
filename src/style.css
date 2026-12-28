@@ -39,7 +39,6 @@ h2{font-size:clamp(44px,8.2vw,140px)}
 .hero-slots [data-model=Box]{left:5%;top:34%;height:36svh}
 .hero-slots [data-model=Book]{right:21%;top:39%}
 .hero-slots [data-model=Bag]{right:3%;top:33%}
-.hero-slots [data-model=Chair]{right:12%;top:58%;height:23svh}
 .hero-slots [data-model=Calendar]{left:20%;top:45%;height:30svh}
 .hero-slots [data-model=Sketch]{right:29%;bottom:4%;height:20svh}
 .hero-foot{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(18px,4svh,40px);display:flex;justify-content:space-between;align-items:end;gap:24px}
@@ -82,6 +81,10 @@ h2{font-size:clamp(44px,8.2vw,140px)}
 .about{padding:clamp(110px,20vh,220px) var(--pad)}
 .about h2{max-width:9em}
 .about-copy{font-size:clamp(25px,3.7vw,62px);font-weight:600;line-height:1.14;letter-spacing:-.03em;margin:clamp(40px,8vh,90px) 0;max-width:23em}
+.awards{display:grid;grid-template-columns:minmax(0,1fr) 1.4fr;gap:5vw;align-items:end;margin-bottom:clamp(60px,12vh,130px)}
+.awards img{width:100%;border-radius:14px}
+.awards h3{font-size:1em;font-weight:600;margin-bottom:18px}
+.awards p{font-size:clamp(36px,5.6vw,96px);font-weight:750;line-height:.95;letter-spacing:-.035em;margin-bottom:.25em;text-wrap:balance}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;border-top:2px solid;padding-top:24px}
 .facts h3{font-size:1em;font-weight:500;margin-bottom:12px;opacity:.75}
 .facts p{margin-bottom:12px}.facts strong{display:block;font-size:1.2em;line-height:1.25}
@@ -119,14 +122,14 @@ dialog[open]{animation:sheet .55s cubic-bezier(.16,1,.3,1)}
   .hero-slots [data-model=Book]{right:3%;top:34%}
   .hero-slots [data-model=Calendar]{left:3%;top:56%;height:17svh}
   .hero-slots [data-model=Bag]{right:3%;top:55%}
-  .hero-slots :is([data-model=Chair],[data-model=Sketch]){display:none}
+  .hero-slots [data-model=Sketch]{display:none}
   .hero-foot{flex-direction:column;align-items:start;gap:14px}.hero-foot p{font-size:15px;line-height:1.4}
   .button{padding:12px 20px}
   .work-head{grid-template-columns:1fr}
   .project,.project:nth-child(even){grid-template-columns:minmax(0,1fr);gap:8px;padding:9svh var(--pad)}
   .project .slot{order:-1;height:50svh}
   .thumbs{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--pad)*-1);padding:10px var(--pad)}.thumbs button{flex:none}
-  .facts{grid-template-columns:1fr}
+  .facts,.awards{grid-template-columns:minmax(0,1fr)}
   .contact{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;padding-top:9svh}.contact .slot{height:46svh;order:-1}
   .gallery{grid-template-columns:1fr}
 }
