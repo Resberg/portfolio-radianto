@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import projects from './projects.json'
 import { createStage } from './stage.js'
+import { foldSound, unlock } from './sound.js'
 
 gsap.registerPlugin(ScrollTrigger)
 if (import.meta.env.DEV && location.search === "?slow") gsap.globalTimeline.timeScale(0.12)
@@ -200,6 +201,12 @@ function reveal() {
   if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 
+/** Folding sounds for a box timeline. */
+function hear(box) {
+  let last = box.clip
+  return () => { foldSound(last, box.clip); last = box.clip }
+}
+
 function intro(hero) {
   const box = hero.find(a => a.name === 'Box'), rest = hero.filter(a => a !== box)
   const svg = $('.dieline'), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal
@@ -209,7 +216,7 @@ function intro(hero) {
   rest.forEach(a => { a.k = 0; a.from = { x: innerWidth / 2, y: innerHeight * 0.42, s: 0 } })
   const letters = $$('.hero h1 b')
 
-  return gsap.timeline({ onComplete: () => hero.forEach(a => { a.from = null; a.clip = null; a.k = 1; a.holder.position.copy(a.center) }) })
+  return gsap.timeline({ onUpdate: hear(box), onComplete: () => hero.forEach(a => { a.from = null; a.clip = null; a.k = 1; a.holder.position.copy(a.center) }) })
     .to('.crease', { opacity: 1, duration: 0.3 })
     .set(box, { k: 0.0001 }, '+=0.15')
     .to('.dieline', { opacity: 0, duration: 0.35 })
@@ -226,21 +233,48 @@ function intro(hero) {
     .from(['.nav', '.hero-foot'], { opacity: 0, y: i => i ? 40 : -40, duration: 0.8, ease: 'expo.out' }, 'burst+=0.8')
 }
 
+/** Rejects after `seconds` of loading. A tab in the background does not animate, so that time does not count. */
+const timeLimit = seconds => new Promise((_, reject) => {
+  const id = setInterval(() => {
+    if (document.hidden || --seconds > 0) return
+    clearInterval(id)
+    reject(new Error('Loading took too long'))
+  }, 1000)
+})
+
 async function start() {
+  // A tap during the loader turns the sound on.
+  const wake = async () => { try { await unlock() } catch { /* no audio here, stay silent */ } }
+  const taps = ['pointerup', 'keydown']
+  taps.forEach(t => addEventListener(t, wake))
   try {
-    const [s] = await Promise.all([
+    const limit = timeLimit(15)
+    const [s] = await Promise.race([limit, Promise.all([
       createStage($('#stage'), { reduced, onProgress: p => progressTo(p * 0.9) }),
       document.fonts.load('700 20px "Bricolage Grotesque Variable"'),
       $('.portrait').decode().catch(() => {}),
-    ])
+    ])])
     const hero = $$('.hero-slots [data-model]').map(slot => s.add(slot, { kind: 'hero' }))
     $$('.project [data-model]').forEach(slot => s.add(slot, { kind: 'project' }))
     s.add($('[data-unfold]'), { kind: 'unfold' })
-    await progressTo(1)
+    await Promise.race([limit, progressTo(1)])
+    if (!reduced) wake() // already allowed for some returning visitors
     const tl = reduced ? reveal() : intro(hero)
     stage = s
     // Hero letters are moved by both the intro and the scroll, so hand over only once the intro is done.
-    if (tl) await tl
+    if (tl) {
+      await tl
+      const box = hero.find(a => a.name === 'Box'), button = $('#refold')
+      button.disabled = false
+      button.onclick = async () => {
+        if (box.clip !== null) return // still folding
+        box.clip = 1
+        await Promise.race([wake(), new Promise(r => setTimeout(r, 300))]) // fold anyway if audio never starts
+        gsap.timeline({ onUpdate: hear(box), onComplete: () => { box.clip = null } })
+          .to(box, { clip: 0, duration: 0.7, ease: 'power2.inOut' })
+          .to(box, { clip: 1, duration: 2, ease: 'power1.inOut' }, '+=0.1')
+      }
+    }
     if (import.meta.env.DEV) window.__dev = { stage: s, lenis, gsap }
   } catch (err) {
     console.error('3D stage unavailable, showing images instead.', err)
@@ -248,6 +282,7 @@ async function start() {
     document.body.classList.add('no-3d')
     if ($('.loader')) reveal()
   }
+  taps.forEach(t => removeEventListener(t, wake))
   scrollMotion()
 }
 start()

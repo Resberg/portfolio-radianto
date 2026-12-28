@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const VIEW = 10 // world units that fit the canvas height at z = 0
 const FOV = 28
-const GLB_BYTES = 1.38e6 // used when the server sends no content-length
+const GLB_BYTES = 1.38e6 // unpacked size: content-length is the gzipped one, which put the counter at 90% halfway
 const NET = { w: 2.8, h: 3.16, x: 0.52 } // flat dieline: size and horizontal center, in Blender units
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
@@ -36,7 +36,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 60)
   camera.position.z = VIEW / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
 
-  const gltf = await new GLTFLoader().loadAsync('./models/objects.glb', e => onProgress(clamp(e.loaded / (e.total || GLB_BYTES), 0, 1)))
+  const gltf = await new GLTFLoader().loadAsync('./models/objects.glb', e => onProgress(clamp(e.loaded / GLB_BYTES, 0, 1)))
   gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true })
   const clips = {
     Box: THREE.AnimationClip.findByName(gltf.animations, 'Fold'),

@@ -17,7 +17,7 @@
     <path class="cut" pathLength="1" d="M-.46-1V-1.42L-.38-1.58H.38L.46-1.42V-1L.51-1.3H.83L.88-1H1.8L1.92-.92V.92L1.8 1H.88L.83 1.3H.51L.46 1V1.42L.38 1.58H-.38L-.46 1.42V1L-.51 1.3H-.83L-.88 1V-1L-.83-1.3H-.51Z"/>
     <path class="crease" d="M-.46-1V1M.46-1V1M.88-1V1M1.8-1V1M-.88-1H.88M-.88 1H.88M-.46-1.42H.46M-.46 1.42H.46"/>
   </svg>
-  <p class="loader-text" aria-hidden="true"><span>Cutting the dieline</span><b id="count">0%</b></p>
+  <p class="loader-text" aria-hidden="true"><span>Cutting the dieline<br>Tap for sound</span><b id="count">0%</b></p>
 </div>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -31,8 +31,8 @@
 <section class="hero">
   <h1 aria-label="Radianto Al-Halim"><span aria-hidden="true">Radianto</span> <span aria-hidden="true">Al-Halim</span></h1>
   <img class="portrait" src="./img/portrait-cut.webp" width="854" height="981" alt="Portrait of Muhammad Radianto Al-Halim" fetchpriority="high">
-  <div class="hero-slots" aria-hidden="true">
-    <i data-model="Box"></i><i data-model="Book"></i><i data-model="Bag"></i>
+  <div class="hero-slots">
+    <button id="refold" type="button" data-model="Box" aria-label="Fold the box again, with sound" disabled><span>♪ Tap me</span></button><i data-model="Book"></i><i data-model="Bag"></i>
     <i data-model="Gate"></i><i data-model="Calendar"></i><i data-model="Sketch"></i>
   </div>
   <div class="hero-foot">
