@@ -9,6 +9,6 @@ for (const p of JSON.parse(readFileSync('src/projects.json', 'utf8'))) {
 const glb = readFileSync('public/models/objects.glb')
 const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)))
 const names = gltf.nodes.map(n => n.name), clips = gltf.animations.map(a => a.name)
-for (const n of ['Box', 'Book', 'Bag', 'Medal', 'Bottle', 'Chair', 'Calendar', 'Sketch']) assert(names.includes(n), `model ${n} is missing`)
+for (const n of ['Box', 'Book', 'Bag', 'Chair', 'Calendar', 'Sketch']) assert(names.includes(n), `model ${n} is missing`)
 for (const c of ['Fold', 'Open', 'Flip']) assert(clips.includes(c), `clip ${c} is missing`)
 console.log('ok')

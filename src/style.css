@@ -36,13 +36,11 @@ h2{font-size:clamp(44px,8.2vw,140px)}
 .hero h1>span,.hero h1 b{display:inline-block;font-weight:inherit}
 .portrait{position:absolute;left:50%;bottom:0;translate:-50% 0;height:min(68svh,78vw);width:auto;max-width:none}
 .hero-slots i{position:absolute;width:clamp(100px,15vw,250px);height:clamp(130px,29svh,310px)}
-.hero-slots [data-model=Box]{left:23%;top:36%}
+.hero-slots [data-model=Box]{left:5%;top:34%;height:36svh}
 .hero-slots [data-model=Book]{right:21%;top:39%}
-.hero-slots [data-model=Medal]{left:3%;top:31%}
 .hero-slots [data-model=Bag]{right:3%;top:33%}
-.hero-slots [data-model=Bottle]{left:12%;top:56%;height:23svh}
 .hero-slots [data-model=Chair]{right:12%;top:58%;height:23svh}
-.hero-slots [data-model=Calendar]{left:31%;bottom:3%;height:21svh}
+.hero-slots [data-model=Calendar]{left:20%;top:45%;height:30svh}
 .hero-slots [data-model=Sketch]{right:29%;bottom:4%;height:20svh}
 .hero-foot{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(18px,4svh,40px);display:flex;justify-content:space-between;align-items:end;gap:24px}
 .hero-foot p{max-width:25em;font-size:.95em;font-weight:500}
@@ -71,7 +69,8 @@ h2{font-size:clamp(44px,8.2vw,140px)}
 .slot{height:min(76svh,820px);cursor:grab;touch-action:pan-y;position:relative}
 .slot:active{cursor:grabbing}
 .slot img{display:none}
-.no-3d .slot img{display:block;width:100%;height:100%;object-fit:contain}
+.flat{cursor:default}
+.flat img,.no-3d .slot img{display:block;width:100%;height:100%;object-fit:contain}
 .copy h3{font-size:clamp(40px,5.6vw,96px);line-height:.93;letter-spacing:-.035em;font-weight:750;text-wrap:balance;margin:14px 0 22px}
 .copy .meta{font-weight:600}
 .copy .desc{max-width:32em;margin-bottom:26px}
@@ -116,11 +115,11 @@ dialog[open]{animation:sheet .55s cubic-bezier(.16,1,.3,1)}
   .hero h1>span{display:block}
   .portrait{height:min(50svh,112vw);bottom:19svh;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
   .hero-slots i{width:25vw;height:17svh}
-  .hero-slots [data-model=Box]{left:4%;top:35%}
+  .hero-slots [data-model=Box]{left:4%;top:34%;height:19svh}
   .hero-slots [data-model=Book]{right:3%;top:34%}
-  .hero-slots [data-model=Bottle]{left:3%;top:56%;height:17svh}
+  .hero-slots [data-model=Calendar]{left:3%;top:56%;height:17svh}
   .hero-slots [data-model=Bag]{right:3%;top:55%}
-  .hero-slots :is([data-model=Medal],[data-model=Chair],[data-model=Calendar],[data-model=Sketch]){display:none}
+  .hero-slots :is([data-model=Chair],[data-model=Sketch]){display:none}
   .hero-foot{flex-direction:column;align-items:start;gap:14px}.hero-foot p{font-size:15px;line-height:1.4}
   .button{padding:12px 20px}
   .work-head{grid-template-columns:1fr}

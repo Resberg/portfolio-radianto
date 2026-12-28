@@ -225,33 +225,6 @@ for s in (-1, 1):
 ball("Bag_knot", bag, purple, (0, -.36, .05), (.09, .08, .1))
 tube("Bag_strap", bag, purple, [(-.74, 0, .1), (-.86, 0, .6), (-.6, 0, 1.3), (0, 0, 1.55), (.6, 0, 1.3), (.86, 0, .6), (.74, 0, .1)], .035)
 
-# ---- Medal ----
-medal = root("Medal")
-gold = mat("gold")
-FLAT = (math.pi / 2, 0, 0)
-cyl("Medal_disc", medal, gold, (0, 0, -.4), .58, .09, FLAT, .02, 96)
-bpy.ops.mesh.primitive_torus_add(major_radius=.53, minor_radius=.045, major_segments=96, minor_segments=16)
-finish(bpy.context.object, "Medal_rim", medal, gold, (0, 0, -.4), FLAT)
-star = [((.34 if i % 2 == 0 else .145) * math.sin(-i * math.pi / 5), (.34 if i % 2 == 0 else .145) * math.cos(i * math.pi / 5)) for i in range(10)]
-plate("Medal_star", medal, (0, -.09, -.4), star, .1, *[mat("gold_light", "#fff0b8", rough=.3, metal=.6)] * 2)
-bpy.ops.mesh.primitive_torus_add(major_radius=.1, minor_radius=.025)
-finish(bpy.context.object, "Medal_loop", medal, gold, (0, 0, .24), FLAT)
-orange = mat("ribbon_orange", "#f0762b", rough=.75)
-for s, m in ((-1, orange), (1, purple)):
-    for j, (o, c) in enumerate(((0, m), (.1, paper), (.15, m))):
-        w = (.1, .05, .1)[j]
-        plate(f"Medal_ribbon{s}{j}", medal, (0, .02 * s, .22), [(s * .0 + (o - .125), 0), (o - .125 + w, 0), (o - .125 + w + s * .5, 1.0), (o - .125 + s * .5, 1.0)], .015, c, c)
-
-# ---- Bottle on its podium ----
-bottle = root("Bottle")
-glass = mat("glass", "#3f9a2c", rough=.06)
-lathe("Bottle_glass", bottle, glass, [(0, -.8), (.24, -.8), (.27, -.77), (.27, .05), (.25, .16), (.13, .42), (.1, .52), (.1, .78), (.12, .79), (.12, .83), (.1, .84)])
-lathe("Bottle_label", bottle, mat("label", tex="label.jpg", rough=.6), [(.274, -.58), (.274, -.06)])
-cyl("Bottle_cap", bottle, mat("cap", "#efe4b0", rough=.35), (0, 0, .92), .115, .17, bevel=.02)
-mint = mat("mint", "#a9e6a8", rough=.55)
-cyl("Bottle_podium", bottle, mint, (0, 0, -.88), .56, .14, bevel=.03, verts=96)
-cyl("Bottle_base", bottle, mint, (0, 0, -1.03), .72, .16, bevel=.03, verts=96)
-
 # ---- Chair ----
 chair = root("Chair")
 wood, metal = mat("wood", "#c98a3c", rough=.45), mat("steel", "#33383a", rough=.35, metal=.8)
@@ -281,7 +254,7 @@ tilt.rotation_euler = (.12, .6, 0)
 cyl("Pencil_body", tilt, mat("pencil", "#b8573c", rough=.35), (0, 0, .15), .075, 1.3, verts=6)
 cyl("Pencil_wood", tilt, mat("rawwood", "#e6c193", rough=.7), (0, 0, -.6), .02, .2, verts=24, r2=.075)
 cyl("Pencil_lead", tilt, metal, (0, 0, -.72), .001, .05, verts=16, r2=.02)
-cyl("Pencil_ferrule", tilt, gold, (0, 0, .85), .078, .12)
+cyl("Pencil_ferrule", tilt, mat("gold"), (0, 0, .85), .078, .12)
 cyl("Pencil_eraser", tilt, mat("eraser", "#ef9aa6", rough=.8), (0, 0, .97), .072, .14, bevel=.025)
 
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "blender/objects.blend"))
@@ -291,7 +264,7 @@ bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), expo
 # Contact sheet so the models can be checked without opening Blender.
 import sys
 if "--preview" in sys.argv:
-    for i, o in enumerate((box, book, bag, medal, bottle, chair, cal, sk)):
+    for i, o in enumerate((box, book, bag, chair, cal, sk)):
         o.location = ((i % 4) * 2.6, 0, -(i // 4) * 2.9)
         if o.animation_data:
             for t in o.animation_data.nla_tracks:

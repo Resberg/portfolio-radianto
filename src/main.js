@@ -16,14 +16,15 @@ const src = id => `./img/${id}.webp`
 history.scrollRestoration = 'manual'
 
 /* ---------- projects ---------- */
-const LOOK = [ // model and background per project, same order as projects.json
-  ['Book', '#addac3'], ['Box', '#8f3f80', true], ['Bag', '#dba3cf'], ['Medal', '#8fb4e8'],
-  ['Bottle', '#c4dd98'], ['Chair', '#263d32', true], ['Calendar', '#e8674a'], ['Sketch', '#ded9d0'],
+const LOOK = [ // model (null = show the cover image) and background per project, same order as projects.json
+  ['Book', '#addac3'], ['Box', '#8f3f80', true], ['Bag', '#dba3cf'], [null, '#8fb4e8'],
+  [null, '#c4dd98'], ['Chair', '#263d32', true], ['Calendar', '#e8674a'], ['Sketch', '#ded9d0'],
 ]
 const articles = projects.map((p, i) => {
   const [model, bg, dark] = LOOK[i]
   const slot = el('div', { className: 'slot' }, el('img', { src: src(p.cover), alt: '', loading: 'lazy' }))
-  slot.dataset.model = model
+  if (model) slot.dataset.model = model
+  else slot.classList.add('flat')
   const thumbs = el('div', { className: 'thumbs' }, ...p.images.map((id, j) => {
     const b = el('button', { type: 'button', onclick: () => openProject(i, j) }, el('img', { src: src(id), alt: p.captions[j], loading: 'lazy' }))
     b.setAttribute('aria-label', `Open ${p.title}: ${p.captions[j]}`)
@@ -169,7 +170,7 @@ async function start() {
       $('.portrait').decode().catch(() => {}),
     ])
     const hero = $$('.hero-slots [data-model]').map(slot => s.add(slot, { kind: 'hero' }))
-    $$('.project .slot').forEach(slot => s.add(slot, { kind: 'project' }))
+    $$('.project [data-model]').forEach(slot => s.add(slot, { kind: 'project' }))
     s.add($('[data-unfold]'), { kind: 'unfold' })
     await progressTo(1)
     const tl = reduced ? reveal() : intro(hero)
