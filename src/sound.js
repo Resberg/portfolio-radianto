@@ -1,23 +1,40 @@
-// Cardboard sounds made from noise, so there is no audio file to download.
-let ctx, out, noise
+// Paper sounds made from noise, so there is no audio file to download.
+let ctx, out, paper
 
 /** Browsers keep audio off until the visitor taps or presses a key. Call this from that event. */
 export function unlock() {
   if (!ctx) {
     ctx = new AudioContext()
     out = ctx.createGain()
-    out.gain.value = 0.5
-    out.connect(ctx.destination)
-    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
-    const d = noise.getChannelData(0)
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.03 ? 1 : 0.3) // the rare peaks crackle like paper
+    out.gain.value = 1.1
+    const limiter = ctx.createDynamicsCompressor() // folds that land together stay loud without distorting
+    limiter.threshold.value = -10
+    limiter.ratio.value = 12
+    limiter.attack.value = 0.001
+    const soft = ctx.createBiquadFilter() // paper is crisp, not hissy
+    soft.frequency.value = 5500
+    out.connect(soft).connect(limiter).connect(ctx.destination)
+    paper = crackle()
   }
   return ctx.resume()
 }
 
+/** Two seconds of paper: thousands of tiny crackles, mostly faint, in uneven clusters. */
+function crackle() {
+  const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, rate * 2, rate), d = buffer.getChannelData(0)
+  let cluster = 1
+  for (let n = 0; n < 2600; n++) {
+    if (n % 40 === 0) cluster = 0.35 + Math.random() * 0.65
+    const start = Math.floor((n + Math.random()) / 2600 * d.length), decay = rate * (0.0003 + Math.random() ** 2 * 0.003)
+    const level = cluster * (0.08 + 0.92 * Math.random() ** 3)
+    for (let i = 0; i < decay * 5 && start + i < d.length; i++) d[start + i] += (Math.random() * 2 - 1) * level * Math.exp(-i / decay)
+  }
+  return buffer
+}
+
 function rustle(type, from, to, attack, length, volume) {
   const t = ctx.currentTime, src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain()
-  src.buffer = noise
+  src.buffer = paper
   src.loop = true
   filter.type = type
   filter.frequency.setValueAtTime(from, t)
@@ -26,13 +43,13 @@ function rustle(type, from, to, attack, length, volume) {
   gain.gain.exponentialRampToValueAtTime(volume, t + attack)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
   src.connect(filter).connect(gain).connect(out)
-  src.start(t, Math.random())
+  src.start(t, Math.random() * 1.9)
   src.stop(t + length)
 }
-const slide = () => rustle('bandpass', 900, 2600, 0.2, 0.6, 0.5)
+const slide = () => rustle('highpass', 900, 1800, 0.12, 0.65, 0.9)
 const snap = volume => {
-  rustle('highpass', 2600, 1800, 0.002, 0.05, volume * 0.8)
-  rustle('lowpass', 420, 140, 0.004, 0.13, volume * 2.5)
+  rustle('highpass', 1500, 2500, 0.002, 0.16, volume * 12) // crease
+  rustle('lowpass', 500, 180, 0.004, 0.1, volume * 10) // board
 }
 
 // Where each part of the "Fold" clip in blender/build.py moves or closes: walls, back, bottom flaps, bottom lid, top flaps, top lid.
