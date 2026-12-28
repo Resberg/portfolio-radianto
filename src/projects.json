@@ -1,0 +1,146 @@
+[
+ {
+  "title": "Climate Change?",
+  "category": "Books",
+  "label": "Book design · BMKG collaboration · 2026",
+  "desc": "An AR educational book of approximately 75 pages for a world climate commemoration. I designed the cover from sketch to final artwork and developed the paper engineering concept.",
+  "tools": "Illustrator, Photoshop, InDesign",
+  "images": [
+   160,
+   161,
+   162
+  ],
+  "captions": [
+   "Book cover and AR educational book mockup",
+   "Cover and paper engineering exploration",
+   "Final cover artwork"
+  ],
+  "cover": 160
+ },
+ {
+  "title": "Glow Juice Peel-Off Mask",
+  "category": "Packaging",
+  "label": "Structural packaging · Coursework",
+  "desc": "Peel-off mask packaging for a fictional campus-assigned brand with a fantasy world theme. The box window acts as the main visual attraction while showing off the product.",
+  "tools": "Illustrator, Blender",
+  "images": [
+   29,
+   163
+  ],
+  "captions": [
+   "Final packaging visualization",
+   "Structural packaging dieline"
+  ],
+  "cover": 29
+ },
+ {
+  "title": "The Box That Becomes a Bag",
+  "category": "Packaging",
+  "label": "PR package · 2025",
+  "desc": "A hardbox that can be worn as a sling bag, holding secondary packaging, a doll, a comic and a greeting card.",
+  "tools": "Illustrator, Blender",
+  "images": [
+   165,
+   250
+  ],
+  "captions": [
+   "PR packaging concept and contents",
+   "Packaging construction drawings"
+  ],
+  "cover": 165
+ },
+ {
+  "title": "Medal Recap",
+  "category": "Social media",
+  "label": "Social media · PNJ Karate Club",
+  "desc": "Cheerful, energetic Instagram content for @ukmkarate.pnjofficial that blends photography with graphic elements.",
+  "tools": "Photoshop, Illustrator",
+  "images": [
+   167,
+   168,
+   169,
+   170,
+   171
+  ],
+  "captions": [
+   "Medal recap cover",
+   "Medal achievement post",
+   "Medal achievement post",
+   "Medal achievement post",
+   "Closing post"
+  ],
+  "cover": 167
+ },
+ {
+  "title": "Bottle Product Render",
+  "category": "3D",
+  "label": "3D visualization · Coursework · 2025",
+  "desc": "Modeling, materials and studio lighting in Blender. An academic exercise, not an official brand project.",
+  "tools": "Blender",
+  "images": [
+   172,
+   173
+  ],
+  "captions": [
+   "Final product render",
+   "Blender work process"
+  ],
+  "cover": 172
+ },
+ {
+  "title": "Table and Chairs",
+  "category": "3D",
+  "label": "3D visualization",
+  "desc": "Furniture modeling practice in Blender: wood and metal materials, floor reflections, and lighting.",
+  "tools": "Blender",
+  "images": [
+   174
+  ],
+  "captions": [
+   "Final furniture render"
+  ],
+  "cover": 174
+ },
+ {
+  "title": "Editorial, Calendar, and 3D",
+  "category": "Books",
+  "label": "Academic projects",
+  "desc": "A newspaper layout exercise, a calendar design in InDesign using image assets, and a computer desk render exploring bloom, screen and metal effects.",
+  "tools": "InDesign, Blender",
+  "images": [
+   175,
+   176,
+   177,
+   178
+  ],
+  "captions": [
+   "Newspaper layout",
+   "Calendar design",
+   "Calendar design",
+   "Computer desk render"
+  ],
+  "cover": 175
+ },
+ {
+  "title": "Creative Sketches",
+  "category": "Illustration",
+  "label": "Illustration · IbisPaint X",
+  "desc": "Sketching and exploring line and brush styles to suit the needs of each brief.",
+  "tools": "IbisPaint X",
+  "images": [
+   179,
+   180,
+   181,
+   182,
+   183
+  ],
+  "captions": [
+   "Sketch exploration",
+   "Hand study",
+   "Figure study",
+   "Shape exploration",
+   "Decorative illustration"
+  ],
+  "cover": 179
+ }
+]
