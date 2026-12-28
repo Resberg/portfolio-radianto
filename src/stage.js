@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const VIEW = 10 // world units that fit the canvas height at z = 0
 const FOV = 28
-const GLB_BYTES = 2.01e6 // unpacked size: content-length is the gzipped one, which put the counter at 90% halfway
+const GLB_BYTES = 2.36e6 // unpacked size: content-length is the gzipped one, which put the counter at 90% halfway
 const NET = { w: 3.44, h: 3.45, x: -1.02 } // flat dieline: size and horizontal center, in Blender units
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
@@ -13,6 +13,7 @@ const POSES = {
   Box: { yaw: -0.5, at: 1 }, Book: { yaw: 0.3, open: 1 }, Bag: { yaw: -0.4 },
   Calendar: { yaw: 0.35 }, Sketch: { yaw: -0.3 },
   Gate: { yaw: -0.3, turn: 1.2 }, Phone: { yaw: -0.22, turn: 1 }, Monitor: { yaw: 0.3, turn: 1.4 },
+  Desk: { yaw: 0.5, at: 1, pitch: 0.36, turn: 1 },
 }
 
 /** Draws Blender models over the page. Every model follows the box of the DOM element (slot) it belongs to. */
@@ -47,6 +48,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
     Box: THREE.AnimationClip.findByName(gltf.animations, 'Fold'),
     Book: THREE.AnimationClip.findByName(gltf.animations, 'Open'),
     Calendar: THREE.AnimationClip.findByName(gltf.animations, 'Flip'),
+    Desk: THREE.AnimationClip.findByName(gltf.animations, 'Boot'),
     Gate: THREE.AnimationClip.findByName(gltf.animations, 'Spin'),
   }
 

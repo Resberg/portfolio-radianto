@@ -18,7 +18,7 @@ def rgb(h):
     return [*[x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], 1]
 
 
-def mat(name, color="#ffffff", tex=None, rough=.5, metal=0.0, alpha=1.0):
+def mat(name, color="#ffffff", tex=None, rough=.5, metal=0.0, alpha=1.0, emit=0.0):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -28,12 +28,17 @@ def mat(name, color="#ffffff", tex=None, rough=.5, metal=0.0, alpha=1.0):
     p.inputs["Roughness"].default_value = rough
     p.inputs["Metallic"].default_value = metal
     p.inputs["Alpha"].default_value = alpha
+    if emit:
+        p.inputs["Emission Color"].default_value = rgb(color)
+        p.inputs["Emission Strength"].default_value = emit
     if alpha < 1:
         m.surface_render_method = "BLENDED"
     if tex:
         t = m.node_tree.nodes.new("ShaderNodeTexImage")
         t.image = bpy.data.images.load(str(TEX / tex), check_existing=True)
         m.node_tree.links.new(t.outputs["Color"], p.inputs["Base Color"])
+        if emit:
+            m.node_tree.links.new(t.outputs["Color"], p.inputs["Emission Color"])
         if tex.endswith(".png"):  # cut-out: rounding the alpha exports as glTF MASK
             r = m.node_tree.nodes.new("ShaderNodeMath")
             r.operation = "ROUND"
@@ -414,6 +419,67 @@ plate("Monitor_screen", mon, (0, -.044, .3), rect(-.98, -.551, .98, .551), .003,
 cube("Monitor_neck", mon, metal, (0, .08, -.38), (.16, .06, .72), .015)
 cube("Monitor_foot", mon, metal, (0, .04, -.74), (.75, .46, .035), .015)
 
+# ---- Computer desk, after Radianto's render (178): the parts land on the desk, then the screen and LED strip switch on ----
+desk = root("Desk")
+wood = mat("desk_wood", "#c27a35", rough=.55)
+shell, edge = mat("desk_shell", "#34373e", rough=.45, metal=.3), mat("desk_edge", "#7c818c", rough=.4, metal=.4)
+keys_, off = mat("desk_keys", "#3a3e47", rough=.5), mat("desk_off", "#14161b", rough=.2)
+top = plate("Desk_top", desk, (0, 0, 0), round_rect(3.3, 1.8, .16), .15, wood, wood)
+top.rotation_euler = (math.radians(-90), 0, 0)
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        cyl(f"Desk_leg{sx}{sy}", desk, black, (sx * 1.4, sy * .66, -.75), .06, 1.2)
+
+
+def part(name, loc, start):
+    """Group that drops onto the desk from frame `start`."""
+    g = link(bpy.data.objects.new(name, None), desk)
+    for fr, dz in ((0, .8), (start, .8), (start + 16, 0)):
+        g.location = (loc[0], loc[1], loc[2] + dz)
+        g.keyframe_insert("location", frame=fr)
+    animate(g, "Boot", "scale", [(0, (.001,) * 3), (start, (.001,) * 3), (start + 9, (1, 1, 1))])  # never 0: the exporter cannot place children of a parent without size
+    return g
+
+
+def switch_on(ob):
+    """Flickers like a lamp, then stays on."""
+    animate(ob, "Boot", "scale", [(f, (k, k, k)) for f, k in ((0, 0), (52, 0), (53, 1), (56, 1), (57, 0), (60, 0), (61, 1), (72, 1))])
+
+
+pad = part("Desk_pad", (-.3, -.33, 0), 2)
+cube("Desk_mat", pad, mat("desk_mat", "#5b616c", rough=.9), (0, 0, .008), (2.0, .92, .016), .006)
+scr = part("Desk_monitor", (-.45, .3, 0), 8)
+plate("Desk_panel", scr, (0, -.03, .82), round_rect(1.62, .95, .03), .06, black, black)
+plate("Desk_screen_off", scr, (0, -.033, .82), rect(-.77, -.433, .77, .433), .002, off, off)
+switch_on(plate("Desk_screen_on", scr, (0, -.037, .82), rect(-.77, -.433, .77, .433), .002, mat("desk_screen", "#000000", tex="desk_screen.jpg", emit=.8), black))
+cube("Desk_neck", scr, black, (0, .05, .24), (.15, .05, .46), .01)
+foot = plate("Desk_foot", scr, (0, 0, .016), [(-.42, -.3), (.42, -.3), (.14, .16), (-.14, .16)], .025, shell, black)
+foot.rotation_euler = (math.radians(-90), 0, 0)
+
+case_ = part("Desk_case", (1.12, .22, 0), 16)
+CW, CD, CH = .62, 1.1, 1.35
+for n, at, size in (("right", (CW / 2 - .015, 0, CH / 2), (.03, CD, CH)), ("back", (0, CD / 2 - .015, CH / 2), (CW, .03, CH)), ("top", (0, 0, CH - .015), (CW, CD, .03)),
+                    ("bottom", (0, 0, .02), (CW, CD, .04)), ("front", (0, -CD / 2 + .015, CH / 2), (CW, .03, CH))):
+    cube(f"Desk_case_{n}", case_, shell, at, size, .005)
+for n, at, size in (("a", (-CW / 2, -CD / 2 + .03, CH / 2), (.02, .05, CH)), ("b", (-CW / 2, 0, CH - .04), (.02, CD, .05)),
+                    ("board1", (.02, .06, .28), (.5, .85, .05)), ("board2", (.02, .1, .46), (.5, .75, .05)), ("board3", (.02, .16, .64), (.5, .6, .05))):
+    cube(f"Desk_case_{n}", case_, edge, at, size, .005)
+F = -CD / 2 - .004
+switch_on(plate("Desk_glow", case_, (0, F, CH / 2), rect(-CW / 2 + .005, -CH / 2 + .005, CW / 2 - .005, CH / 2 - .005), .002, mat("desk_glow", "#000000", tex="desk_glow.jpg", emit=1), black))
+bend = (.044, F - .012, .566)
+switch_on(tube("Desk_led_pink", case_, mat("led_pink", "#ff9df2", emit=1.6), [(-.216, F - .012, 1.256), bend], .014, smooth=False))
+switch_on(tube("Desk_led_green", case_, mat("led_green", "#a6ffa0", emit=1.6), [bend, (-.062, F - .012, .03)], .014, smooth=False))
+
+kb = part("Desk_keyboard", (-.42, -.45, .016), 26)
+cube("Desk_kb_body", kb, black, (0, 0, .03), (1.2, .4, .06), .015)
+for row in range(4):
+    cube(f"Desk_kb_row{row}", kb, keys_, (0, .132 - row * .088, .064), (1.12, .07, .02), .006)
+for col in range(1, 14):  # gaps that split the rows into keys
+    cube(f"Desk_kb_gap{col}", kb, black, (-.56 + col * .08, 0, .066), (.012, .36, .024), 0)
+mouse = part("Desk_mouse", (.5, -.4, .016), 34)
+ball("Desk_mouse_body", mouse, black, (0, 0, .03), (.075, .12, .05))
+ball("Desk_mouse_wheel", mouse, edge, (0, -.06, .068), (.01, .025, .012))
+
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "blender/objects.blend"))
 bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), export_format="GLB", export_apply=True,
                           export_animation_mode="NLA_TRACKS", export_image_format="WEBP", export_image_quality=86, export_yup=True)
@@ -421,7 +487,7 @@ bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), expo
 # Contact sheet so the models can be checked without opening Blender.
 import sys
 if "--preview" in sys.argv:
-    for i, o in enumerate((box, book, bag, cal, sk, gate, phone, mon)):
+    for i, o in enumerate((box, book, bag, cal, sk, gate, phone, mon, desk)):
         o.location = ((i % 4) * 2.6, 0, -(i // 4) * 2.9)
         if o.animation_data:
             for t in o.animation_data.nla_tracks:

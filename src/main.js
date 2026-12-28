@@ -22,7 +22,7 @@ history.scrollRestoration = 'manual'
 /* ---------- projects ---------- */
 const LOOK = [ // model and background per project, same order as projects.json
   ['Book', '#addac3'], ['Box', '#8f3f80', true], ['Bag', '#dba3cf'], ['Gate', '#5b2a78', true],
-  ['Phone', '#8fb4e8'], ['Monitor', '#c4dd98'], ['Calendar', '#e8674a'], ['Sketch', '#ded9d0'],
+  ['Phone', '#8fb4e8'], ['Monitor', '#c4dd98'], ['Desk', '#2c3f78', true], ['Sketch', '#ded9d0'],
 ]
 /** Instagram-style swipe that loops, drawn on the 3D phone. The real slides stay on top, invisible, to take the swipes: a copy of the last slide sits before the first and vice versa, and landing on a copy jumps to the real one. */
 function carousel(p) {
