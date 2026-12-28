@@ -8,12 +8,24 @@
   "images": [
    160,
    161,
-   162
+   162,
+   "book-print",
+   "book-feedback",
+   "book-review",
+   "book-discussion",
+   "book-team",
+   "book-bmkg"
   ],
   "captions": [
    "Book cover and AR educational book mockup",
    "Cover and paper engineering exploration",
-   "Final cover artwork, ready for print"
+   "Final cover artwork, ready for print",
+   "The printed book",
+   "Going through feedback from BMKG",
+   "Reviewing the book with BMKG",
+   "Working session with the team at BMKG",
+   "With BMKG and the team, holding the printed books",
+   "With BMKG and the team in the operations room"
   ],
   "cover": 160,
   "palette": [
