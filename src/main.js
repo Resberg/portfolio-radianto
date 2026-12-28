@@ -16,16 +16,80 @@ const src = id => `./img/${id}.webp`
 history.scrollRestoration = 'manual'
 
 /* ---------- projects ---------- */
-const LOOK = [ // model (null = show the cover image) and background per project, same order as projects.json
-  ['Book', '#addac3'], ['Box', '#8f3f80', true], ['Bag', '#dba3cf'], [null, '#5b2a78', true],
-  [null, '#8fb4e8'], [null, '#c4dd98'], ['Calendar', '#e8674a'], ['Sketch', '#ded9d0'],
+const LOOK = [ // model and background per project, same order as projects.json
+  ['Book', '#addac3'], ['Box', '#8f3f80', true], ['Bag', '#dba3cf'], ['Gate', '#5b2a78', true],
+  ['Phone', '#8fb4e8'], ['Monitor', '#c4dd98'], ['Calendar', '#e8674a'], ['Sketch', '#ded9d0'],
 ]
+/** Instagram-style swipe that loops, drawn on the 3D phone. The real slides stay on top, invisible, to take the swipes: a copy of the last slide sits before the first and vice versa, and landing on a copy jumps to the real one. */
+function carousel(p) {
+  const n = p.images.length
+  const slide = j => el('img', { src: src(p.images[j]), alt: p.captions[j], decoding: 'sync', fetchPriority: 'low', draggable: false })
+  const copy = j => { const c = slide(j); c.alt = ''; return c }
+  const track = el('div', { className: 'track', tabIndex: 0 }, copy(n - 1), ...p.images.map((_, j) => slide(j)), copy(0))
+  track.setAttribute('role', 'group')
+  track.setAttribute('aria-label', `${p.title}, ${n} slides`)
+  track.setAttribute('data-lenis-prevent-horizontal', '')
+  const dots = el('div', { className: 'dots', ariaHidden: 'true' }, ...p.images.map(() => el('i')))
+  const width = () => track.scrollWidth / (n + 2)
+  let now = 0
+  const screen = el('canvas', { width: 720, height: 1417, className: 'screen', hidden: true }), g = screen.getContext('2d')
+  screen.version = 0
+  const paint = () => {
+    const [head, post] = [210, 899], x = width() ? track.scrollLeft / width() : 1
+    g.fillStyle = '#0c0f14'; g.fillRect(0, 0, 720, 1417)
+    for (const j of [Math.floor(x), Math.floor(x) + 1]) {
+      const im = track.children[j]
+      if (im?.naturalWidth) g.drawImage(im, Math.round((j - x) * 720), head, 721, post)
+    }
+    g.fillStyle = '#f2b84b'; g.beginPath(); g.arc(72, 150, 30, 0, 7); g.fill()
+    g.fillStyle = '#fff'; g.font = '600 30px "Bricolage Grotesque Variable", sans-serif'; g.fillText('ukmkarate.pnjofficial', 120, 160)
+    g.beginPath(); g.roundRect(270, 34, 180, 44, 22); g.fillStyle = '#000'; g.fill()
+    for (let j = 0; j < n; j++) {
+      g.globalAlpha = j === now ? 1 : 0.35; g.fillStyle = '#fff'
+      g.beginPath(); g.arc(360 + (j - (n - 1) / 2) * 30, 1160, j === now ? 9 : 7, 0, 7); g.fill()
+    }
+    g.globalAlpha = 1; g.font = '700 34px "Bricolage Grotesque Variable", sans-serif'; g.fillText('We’re Back On Fire!', 42, 1250)
+    screen.version++
+  }
+  const mark = () => [...dots.children].forEach((d, j) => d.classList.toggle('on', j === now))
+  const go = d => track.scrollTo({ left: (Math.round(track.scrollLeft / width()) + d) * width(), behavior: reduced ? 'auto' : 'smooth' })
+  track.addEventListener('scroll', () => {
+    const w = width(), x = track.scrollLeft
+    if (!track.clientWidth) return
+    now = (Math.round(x / w) - 1 + n) % n
+    mark()
+    paint()
+    if (x <= 1) track.scrollLeft = n * w
+    else if (x >= (n + 1) * w - 1) track.scrollLeft = w
+  }, { passive: true })
+  // Also places the first slide, and restores the current one after a resize or a filter change.
+  new ResizeObserver(() => { if (track.clientWidth) track.scrollLeft = (now + 1) * width(); paint() }).observe(track)
+  track.addEventListener('load', paint, true)
+  document.fonts.load('700 20px "Bricolage Grotesque Variable"').then(paint)
+  mark()
+  // Touch swipes are native; a mouse needs to drag the slides itself.
+  track.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button) return
+    let moved = 0, x = e.clientX
+    track.style.scrollSnapType = 'none'
+    const move = m => { const d = m.clientX - x; x = m.clientX; moved += d; track.scrollLeft -= d }
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up)
+      const w = width(), past = Math.abs(moved) > w * 0.12 ? -Math.sign(moved) * 0.38 : 0
+      track.scrollTo({ left: Math.round(track.scrollLeft / w + past) * w, behavior: reduced ? 'auto' : 'smooth' })
+      setTimeout(() => { track.style.scrollSnapType = '' }, 600)
+    }
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up)
+  })
+  const arrow = (d, label, sign) => { const b = el('button', { type: 'button', className: 'arrow', textContent: sign, onclick: () => go(d) }); b.setAttribute('aria-label', label); return b }
+  return el('div', { className: 'carousel' }, track, arrow(-1, 'Previous slide', '←'), arrow(1, 'Next slide', '→'), dots, screen)
+}
+
 const articles = projects.map((p, i) => {
   const [model, bg, dark] = LOOK[i]
-  const slot = el('div', { className: 'slot' }, el('img', { src: src(p.cover), alt: '', loading: 'lazy' }))
-  if (model) slot.dataset.model = model
-  else slot.classList.add('flat')
-  const thumbs = el('div', { className: 'thumbs' }, ...p.images.map((id, j) => {
+  const slot = el('div', { className: 'slot' }, p.carousel ? carousel(p) : el('img', { src: src(p.cover), alt: '', loading: 'lazy' }))
+  slot.dataset.model = model
+  const thumbs = p.carousel ? '' : el('div', { className: 'thumbs' }, ...p.images.map((id, j) => {
     const b = el('button', { type: 'button', onclick: () => openProject(i, j) }, el('img', { src: src(id), alt: p.captions[j], loading: 'lazy' }))
     b.setAttribute('aria-label', `Open ${p.title}: ${p.captions[j]}`)
     return b

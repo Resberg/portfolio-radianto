@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const VIEW = 10 // world units that fit the canvas height at z = 0
 const FOV = 28
-const GLB_BYTES = 1.28e6 // used when the server sends no content-length
+const GLB_BYTES = 1.38e6 // used when the server sends no content-length
 const NET = { w: 2.8, h: 3.16, x: 0.52 } // flat dieline: size and horizontal center, in Blender units
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
@@ -12,6 +12,7 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils
 const POSES = {
   Box: { yaw: -0.5, at: 1 }, Book: { yaw: 0.25, at: 1 }, Bag: { yaw: -0.4 },
   Calendar: { yaw: 0.35 }, Sketch: { yaw: -0.3 },
+  Gate: { yaw: -0.3, turn: 1.2 }, Phone: { yaw: -0.22, turn: 1 }, Monitor: { yaw: 0.3, turn: 1.4 },
 }
 
 /** Draws Blender models over the page. Every model follows the box of the DOM element (slot) it belongs to. */
@@ -41,6 +42,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
     Box: THREE.AnimationClip.findByName(gltf.animations, 'Fold'),
     Book: THREE.AnimationClip.findByName(gltf.animations, 'Open'),
     Calendar: THREE.AnimationClip.findByName(gltf.animations, 'Flip'),
+    Gate: THREE.AnimationClip.findByName(gltf.animations, 'Spin'),
   }
 
   const actors = []
@@ -67,7 +69,15 @@ export async function createStage(canvas, { reduced, onProgress }) {
     const group = new THREE.Group().add(holder)
     scene.add(group)
     const actor = { slot, name, kind, group, holder, center: holder.position.clone(), size, seek, pose, seed: actors.length * 1.7, spin: 0, spinV: 0, k: 1, from: null, clip: null }
-    if (kind === 'project') {
+    const screen = slot.querySelector('.screen')
+    if (screen) { // the page draws this screen, so it shows at full brightness
+      const map = new THREE.CanvasTexture(screen)
+      map.colorSpace = THREE.SRGBColorSpace
+      map.flipY = false
+      map.anisotropy = 8
+      model.getObjectByName('Phone_screen').traverse(o => { if (o.material?.name === 'phone_screen') o.material = new THREE.MeshBasicMaterial({ map, toneMapped: false }) })
+      actor.screen = { map, canvas: screen, version: -1 }
+    } else if (kind === 'project') {
       slot.addEventListener('pointerdown', e => {
         let x = e.clientX
         const move = m => { actor.spinV = (m.clientX - x) * 0.012; actor.spin += actor.spinV; x = m.clientX }
@@ -108,7 +118,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
       if (a.kind === 'project') {
         s *= 0.86
         clip = smoothstep(p, 0.12, 0.5)
-        if (!reduced) yaw += (0.5 - p) * 2.2
+        if (!reduced) yaw += (0.5 - p) * (a.pose.turn ?? 2.2)
         if (!a.held) { a.spin += a.spinV; a.spinV *= 0.94; a.spin *= 0.985 }
         yaw += a.spin + pointer.sx * 0.2
       } else if (a.kind === 'unfold') {
@@ -137,6 +147,8 @@ export async function createStage(canvas, { reduced, onProgress }) {
         } else { yaw += (1 - k) * 5; pitch *= Math.min(k, 1) }
         roll *= k
       }
+      if (a.name === 'Gate') clip = reduced ? 0 : time * 0.7 % 1 // propeller
+      if (a.screen && a.screen.version !== a.screen.canvas.version) { a.screen.version = a.screen.canvas.version; a.screen.map.needsUpdate = true }
       a.seek(a.clip ?? clip)
       // The dieline is drawn around the front panel, so un-center it while it lies flat.
       if (a.from?.flat) a.holder.position.copy(a.center).multiplyScalar(clamp(a.k, 0, 1))

@@ -40,6 +40,7 @@ h2{font-size:clamp(44px,8.2vw,140px)}
 .hero-slots [data-model=Book]{right:21%;top:39%}
 .hero-slots [data-model=Bag]{right:3%;top:33%}
 .hero-slots [data-model=Calendar]{left:20%;top:45%;height:30svh}
+.hero-slots [data-model=Gate]{right:12%;top:64%;height:22svh}
 .hero-slots [data-model=Sketch]{right:29%;bottom:4%;height:20svh}
 .hero-foot{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(18px,4svh,40px);display:flex;justify-content:space-between;align-items:end;gap:24px}
 .hero-foot p{max-width:25em;font-size:.95em;font-weight:500}
@@ -68,8 +69,23 @@ h2{font-size:clamp(44px,8.2vw,140px)}
 .slot{height:min(76svh,820px);cursor:grab;touch-action:pan-y;position:relative}
 .slot:active{cursor:grabbing}
 .slot img{display:none}
-.flat{cursor:default}
-.flat img,.no-3d .slot img{display:block;width:100%;height:100%;object-fit:contain}
+.no-3d .slot img{display:block;width:100%;height:100%;object-fit:contain}
+
+.slot:has(.carousel){container-type:size;display:grid;place-items:center;touch-action:auto}
+.carousel{position:relative;width:min(100cqw,80cqh - 32px);padding-bottom:34px}
+.track{display:flex;aspect-ratio:720/899;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:10px}
+.track::-webkit-scrollbar{display:none}
+.slot .track img{display:block;height:100%;flex:0 0 100%;object-fit:cover;scroll-snap-align:start;scroll-snap-stop:always}
+.slot .track,.slot .dots{opacity:0}
+.no-3d .slot :is(.track,.dots){opacity:1}
+.carousel:has(.track:focus-visible){outline:3px solid;outline-offset:4px;border-radius:10px}
+.track{cursor:grab}.track:active{cursor:grabbing}
+.arrow{position:absolute;z-index:2;top:calc(50% - 17px);translate:0 -50%;left:12px;width:44px;height:44px;border-radius:50%;background:var(--paper);color:var(--ink);font-size:20px;line-height:1;transition:background .25s}
+.arrow+.arrow{left:auto;right:12px}
+.arrow:hover{background:var(--sun)}
+.dots{position:absolute;bottom:4px;left:0;right:0;display:flex;justify-content:center;gap:7px}
+.dots i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.3;transition:opacity .25s,scale .25s}
+.dots .on{opacity:1;scale:1.25}
 .copy h3{font-size:clamp(40px,5.6vw,96px);line-height:.93;letter-spacing:-.035em;font-weight:750;text-wrap:balance;margin:14px 0 22px}
 .copy .meta{font-weight:600}
 .copy .desc{max-width:32em;margin-bottom:26px}
@@ -122,16 +138,19 @@ dialog[open]{animation:sheet .55s cubic-bezier(.16,1,.3,1)}
   .hero-slots [data-model=Book]{right:3%;top:34%}
   .hero-slots [data-model=Calendar]{left:3%;top:56%;height:17svh}
   .hero-slots [data-model=Bag]{right:3%;top:55%}
-  .hero-slots [data-model=Sketch]{display:none}
+  .hero-slots :is([data-model=Gate],[data-model=Sketch]){display:none}
   .hero-foot{flex-direction:column;align-items:start;gap:14px}.hero-foot p{font-size:15px;line-height:1.4}
   .button{padding:12px 20px}
   .work-head{grid-template-columns:1fr}
   .project,.project:nth-child(even){grid-template-columns:minmax(0,1fr);gap:8px;padding:9svh var(--pad)}
   .project .slot{order:-1;height:50svh}
+  .project .slot:has(.carousel){height:72svh}
   .thumbs{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--pad)*-1);padding:10px var(--pad)}.thumbs button{flex:none}
   .facts,.awards{grid-template-columns:minmax(0,1fr)}
   .contact{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;padding-top:9svh}.contact .slot{height:46svh;order:-1}
   .gallery{grid-template-columns:1fr}
 }
+/* Tall screens with a wide layout, e.g. a phone in desktop-site mode: no empty screen in the hero or under each project. */
+@media(min-width:821px) and (orientation:portrait){.project{min-height:0;padding-block:90px} .hero{height:min(100svh,112vw)} .portrait{height:66vw;bottom:17vw;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)} .hero-slots [data-model=Sketch]{bottom:16%} .hero-slots [data-model=Gate]{top:58%}}
 @media(max-width:380px){.nav nav a:not(.pill){padding:8px 9px}}
 @media(prefers-reduced-motion:reduce){*,::before,::after,dialog[open]{animation:none!important;transition:none!important}}

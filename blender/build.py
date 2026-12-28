@@ -248,6 +248,120 @@ cyl("Pencil_lead", tilt, metal, (0, 0, -.72), .001, .05, verts=16, r2=.02)
 cyl("Pencil_ferrule", tilt, mat("gold"), (0, 0, .85), .078, .12)
 cyl("Pencil_eraser", tilt, mat("eraser", "#ef9aa6", rough=.8), (0, 0, .97), .072, .14, bevel=.025)
 
+# ---- Pasa Rame entrance gate, laid out on the pixels of the concept drawing ----
+gate = root("Gate")
+
+
+def gx(x):
+    return (x - 655) / 400
+
+
+def gz(y):
+    return (620 - y) / 400
+
+
+def outline(*pts):
+    """Clockwise pixel outline from the drawing -> counterclockwise plate outline."""
+    return [(gx(x), gz(y)) for x, y in reversed(pts)]
+
+
+bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1)
+_seed = bpy.context.object
+bpy.ops.object.shade_smooth()
+_balls = {}
+
+
+def blob(name, parent, m, loc, scale):
+    """Scaled ball. Balls of one material share a mesh, which keeps the GLB small."""
+    if m.name not in _balls:
+        _balls[m.name] = _seed.data.copy()
+        _balls[m.name].materials.append(m)
+    o = link(bpy.data.objects.new(name, _balls[m.name]), parent, loc)
+    o.scale = scale
+    return o
+
+
+def gblob(name, m, x, y, rx, ry, d, depth):
+    return blob(name, gate, m, (gx(x), d, gz(y)), (rx / 400, depth, ry / 400))
+
+
+def box_px(name, m, x0, y0, x1, y1, d, depth, bevel=.01):
+    return cube(name, gate, m, (gx((x0 + x1) / 2), d, gz((y0 + y1) / 2)), ((x1 - x0) / 400, depth, (y1 - y0) / 400), bevel)
+
+
+gblue, gpurple = mat("gate_blue", "#3aa5d8", rough=.6), mat("gate_purple", "#7a1f95", rough=.5)
+gorange, gyellow = mat("gate_orange", "#e8741c", rough=.4), mat("gate_yellow", "#f7cf4e", rough=.2)
+cloud, gpink = mat("gate_cloud", "#fbfbff", rough=1), mat("gate_pink", "#e83f7c", rough=.5)
+grass, white = mat("gate_grass", "#86c993", rough=.8), mat("gate_white", "#ffffff", rough=.5)
+for i, (x, y, rx, ry) in enumerate(((655, 300, 200, 130), (450, 330, 110, 85), (330, 360, 80, 65), (865, 330, 110, 85), (980, 360, 80, 65), (655, 480, 330, 62), (480, 470, 130, 65), (840, 470, 130, 65))):
+    gblob(f"Gate_back{i}", cloud, x, y, rx, ry, .12, .16)
+for s in (-1, 1):
+    for i, (x, y, r) in enumerate(((355, 405, 78), (415, 478, 62), (290, 440, 62), (330, 490, 72), (380, 500, 60))):
+        gblob(f"Gate_cloud{s}{i}", cloud, 655 + s * x, y, r, r * .85, -.06, .2)
+    c = 655 + s * 366
+    box_px(f"Gate_pillar{s}", gblue, c - 60, 520, c + 60, 1090, 0, .26)
+    for y in (932, 991):
+        box_px(f"Gate_band{s}{y}", gpurple, c - 62, y - 20, c + 62, y + 20, 0, .27, .004)
+    cyl(f"Gate_disc{s}", gate, gorange, (gx(655 + s * 195), -.09, gz(482)), .1, .05, (math.pi / 2, 0, 0), .01)
+    # Mascot
+    m = 655 + s * 340
+    gblob(f"Gate_head{s}", gpink, m, 893, 66, 64, -.3, .14)
+    gblob(f"Gate_cheek{s}", gpink, m, 925, 75, 42, -.3, .14)
+    gblob(f"Gate_body{s}", gpink, m, 1010, 40, 72, -.28, .09)
+    for q in (-1, 1):
+        gblob(f"Gate_eye{s}{q}", white, m + q * 29, 882, 14, 24, -.425, .02)
+        gblob(f"Gate_grass{s}{q}", grass, m + q * 48, 1082, 46, 24, -.3, .12)
+        tube(f"Gate_arm{s}{q}", gate, gpink, [(gx(m + q * 25), -.28, gz(975)), (gx(m + q * 50), -.3, gz(985)), (gx(m + q * 78), -.34, gz(1025))], .04, False)
+        gblob(f"Gate_hand{s}{q}", gpink, m + q * 78, 1025, 18, 18, -.34, .045)
+        gblob(f"Gate_leg{s}{q}", gpink, m + q * 20, 1062, 18, 28, -.28, .06)
+    tube(f"Gate_smile{s}", gate, white, [(gx(m - 26), -.425, gz(922)), (gx(m - 12), -.445, gz(942)), (gx(m + 12), -.445, gz(942)), (gx(m + 26), -.425, gz(922))], .011)
+plate("Gate_wing", gate, (0, -.12, 0), outline((183, 350), (1130, 345), (1060, 385), (800, 445), (520, 445), (250, 385)), .08, gpurple, gpurple)
+gblob("Gate_plane", gorange, 658, 440, 140, 86, -.14, .3)
+gblob("Gate_nose", gorange, 658, 395, 100, 88, -.14, .24)
+gblob("Gate_glass", gyellow, 658, 372, 88, 52, -.2, .22)
+gblob("Gate_roof", gorange, 658, 326, 52, 28, -.18, .16)
+prop = link(bpy.data.objects.new("Gate_prop", None), gate, (gx(658), -.5, gz(418)))
+for q in (-1, 1):
+    blob(f"Gate_blade{q}", prop, gpurple, (0, 0, q * .14), (.036, .014, .15))
+cyl("Gate_hub", prop, gorange, (0, -.01, 0), .03, .07, (math.pi / 2, 0, 0), .008)
+bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+turn(prop, "Spin", "Y", 360, 0, 60)
+bpy.context.preferences.edit.keyframe_new_interpolation_type = "BEZIER"
+LOGO = ((428, 170), (440, 152), (500, 148), (660, 158), (815, 165), (836, 182), (842, 232), (826, 250), (820, 305), (808, 322), (690, 303), (622, 299), (520, 318), (494, 319), (478, 266), (452, 260))
+logo = mat("gate_logo", tex="gate_logo.jpg", rough=.6)
+plate("Gate_logo", gate, (0, -.24, 0), outline(*LOGO), .03, logo, white)
+box_px("Gate_board", gpurple, 926, 574, 1101, 689, -.16, .04)
+small = plate("Gate_logo_small", gate, (gx(1015), -.2, gz(580)), [(gx(x) * .31 + .015, (gz(y) - gz(235)) * .31) for x, y in reversed(LOGO)], .015, logo, white)
+plate("Gate_departures", gate, (0, -.18, 0), outline((225, 586), (388, 586), (388, 623), (225, 623)), .04, mat("gate_departures", tex="gate_departures.jpg", rough=.6), gpurple)
+plate("Gate_checkin", gate, (0, -.18, 0), outline((226, 697), (365, 697), (418, 750), (358, 799), (226, 797)), .04, mat("gate_checkin", tex="gate_checkin.jpg", rough=.6), gpurple)
+plate("Gate_free", gate, (0, -.18, 0), outline((938, 705), (1091, 705), (1091, 801), (938, 801)), .04, mat("gate_free", tex="gate_free.jpg", rough=.6), gpurple)
+bpy.data.objects.remove(_seed)
+
+
+# ---- Phone: the page draws the Medal Recap carousel on its screen ----
+def round_rect(w, h, r, n=8):
+    return [(sx * (w / 2 - r) + r * math.cos(a), sz * (h / 2 - r) + r * math.sin(a))
+            for q, (sx, sz) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1)))
+            for a in ((q + i / n) * math.pi / 2 for i in range(n + 1))]
+
+
+phone = root("Phone")
+case, black = mat("phone_case", "#5b3fd6", rough=.3, metal=.3), mat("black", "#0b0c0f", rough=.25)
+plate("Phone_body", phone, (0, -.05, 0), round_rect(1.0, 1.9, .13), .1, black, case)
+plate("Phone_screen", phone, (0, -.054, 0), round_rect(.93, 1.83, .1), .003, mat("phone_screen", "#0c0f14", rough=.4), black)
+for z, d in ((.45, .2), (.12, .32)):
+    cube(f"Phone_button{z}", phone, case, (.505, 0, z), (.02, .035, d), .006)
+plate("Phone_camera", phone, (.27, .045, .68), round_rect(.36, .36, .09), .035, case, case)
+for x, z in ((.19, .76), (.35, .76), (.27, .61)):
+    cyl(f"Phone_lens{x}", phone, black, (x, .085, z), .06, .03, (math.pi / 2, 0, 0), .008)
+
+# ---- Monitor showing the bottle render ----
+mon = root("Monitor")
+plate("Monitor_body", mon, (0, -.04, .3), round_rect(2.06, 1.2, .05), .07, black, black, metal)
+plate("Monitor_screen", mon, (0, -.044, .3), rect(-.98, -.551, .98, .551), .003, mat("monitor_screen", tex="monitor.jpg", rough=.35), black)
+cube("Monitor_neck", mon, metal, (0, .08, -.38), (.16, .06, .72), .015)
+cube("Monitor_foot", mon, metal, (0, .04, -.74), (.75, .46, .035), .015)
+
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "blender/objects.blend"))
 bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), export_format="GLB", export_apply=True,
                           export_animation_mode="NLA_TRACKS", export_image_format="AUTO", export_yup=True)
@@ -255,7 +369,7 @@ bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), expo
 # Contact sheet so the models can be checked without opening Blender.
 import sys
 if "--preview" in sys.argv:
-    for i, o in enumerate((box, book, bag, cal, sk)):
+    for i, o in enumerate((box, book, bag, cal, sk, gate, phone, mon)):
         o.location = ((i % 4) * 2.6, 0, -(i // 4) * 2.9)
         if o.animation_data:
             for t in o.animation_data.nla_tracks:

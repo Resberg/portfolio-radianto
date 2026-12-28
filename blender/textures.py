@@ -26,3 +26,10 @@ for i in (176, 177, 183):
     bg = Image.new("RGB", im.size, "#fffdf8")
     bg.paste(im, mask=im.getchannel("A"))
     bg.save(OUT / f"{i}.jpg", quality=90)
+
+# Entrance gate: logo and signs straight from the concept drawing. Boxes match the outlines in build.py.
+gate = Image.open(IMG / "gate-concept.webp").convert("RGB")
+for name, area in (("gate_logo", (428, 148, 842, 322)), ("gate_departures", (225, 586, 388, 623)),
+                   ("gate_checkin", (226, 697, 418, 799)), ("gate_free", (938, 705, 1091, 801))):
+    gate.crop(area).save(OUT / f"{name}.jpg", quality=92)
+Image.open(IMG / "172.webp").convert("RGB").resize((1200, 675), Image.Resampling.LANCZOS).save(OUT / "monitor.jpg", quality=88)
