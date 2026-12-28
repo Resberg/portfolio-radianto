@@ -139,17 +139,31 @@ function openProject(i, focusImage = 0) {
   dialog.scrollTop = 0
   if (focusImage) figures[focusImage].querySelector('img').decode().catch(() => {}).then(() => figures[focusImage].scrollIntoView({ block: 'center' }))
 }
-// The pop-up shows the same page the PDF is printed from, so the two never differ.
-const cv = $('#cv')
-$('.cv').append(...new DOMParser().parseFromString(cvPage, 'text/html').body.childNodes)
+// PDF preview: the very page the PDF is printed from, kept in a shadow root with its own print styles.
+const cv = $('#cv'), view = $('.cv'), sheet = $('.sheet'), zoom = $('#cv-zoom')
+const cvDoc = new DOMParser().parseFromString(cvPage, 'text/html')
+cvDoc.body.part = 'page'
+sheet.attachShadow({ mode: 'open' }).append(...cvDoc.querySelectorAll('style'), cvDoc.body)
+new ResizeObserver(() => sheet.style.setProperty('--fit', sheet.clientWidth / (210 * 96 / 25.4))).observe(sheet)
+const setZoom = (on, x = 0.5, y = 0) => {
+  zoom.setAttribute('aria-pressed', on)
+  view.scrollTo({ left: x * sheet.offsetWidth - view.clientWidth / 2, top: y * sheet.offsetHeight - view.clientHeight / 2, behavior: 'instant' })
+}
+zoom.onclick = () => setZoom(zoom.getAttribute('aria-pressed') !== 'true')
+sheet.onclick = e => {
+  if (e.composedPath().some(n => n.tagName === 'A') || String(getSelection())) return
+  const at = sheet.getBoundingClientRect()
+  setZoom(zoom.getAttribute('aria-pressed') !== 'true', (e.clientX - at.left) / at.width, (e.clientY - at.top) / at.height)
+}
 $('#cv-open').onclick = e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey) return // new-tab clicks still get the PDF
   e.preventDefault()
-  cv.showModal(); cv.scrollTop = 0; lenis?.stop()
+  cv.showModal(); setZoom(false); lenis?.stop()
 }
+$('#cv-close').onclick = () => cv.close()
+$('#close').onclick = () => dialog.close()
 for (const d of [dialog, cv]) {
   d.setAttribute('data-lenis-prevent', '')
-  d.querySelector('.dialog-bar button').onclick = () => d.close()
   d.addEventListener('click', e => { if (e.target === d) d.close() })
   d.addEventListener('close', () => lenis?.start())
 }
