@@ -1,4 +1,6 @@
-import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource/poppins/latin-400.css'
+import '@fontsource/poppins/latin-500.css'
+import '@fontsource/poppins/latin-600.css'
 import './style.css'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -43,13 +45,13 @@ function carousel(p) {
       if (im?.naturalWidth) g.drawImage(im, Math.round((j - x) * 720), head, 721, post)
     }
     g.fillStyle = '#f2b84b'; g.beginPath(); g.arc(72, 150, 30, 0, 7); g.fill()
-    g.fillStyle = '#fff'; g.font = '600 30px "Bricolage Grotesque Variable", sans-serif'; g.fillText('ukmkarate.pnjofficial', 120, 160)
+    g.fillStyle = '#fff'; g.font = '600 27px "Poppins", sans-serif'; g.fillText('ukmkarate.pnjofficial', 120, 160)
     g.beginPath(); g.roundRect(270, 34, 180, 44, 22); g.fillStyle = '#000'; g.fill()
     for (let j = 0; j < n; j++) {
       g.globalAlpha = j === now ? 1 : 0.35; g.fillStyle = '#fff'
       g.beginPath(); g.arc(360 + (j - (n - 1) / 2) * 30, 1160, j === now ? 9 : 7, 0, 7); g.fill()
     }
-    g.globalAlpha = 1; g.font = '700 34px "Bricolage Grotesque Variable", sans-serif'; g.fillText('We’re Back On Fire!', 42, 1250)
+    g.globalAlpha = 1; g.font = '600 31px "Poppins", sans-serif'; g.fillText('We’re Back On Fire!', 42, 1250)
     screen.version++
   }
   const mark = () => [...dots.children].forEach((d, j) => d.classList.toggle('on', j === now))
@@ -66,7 +68,7 @@ function carousel(p) {
   // Also places the first slide, and restores the current one after a resize or a filter change.
   new ResizeObserver(() => { if (track.clientWidth) track.scrollLeft = (now + 1) * width(); paint() }).observe(track)
   track.addEventListener('load', paint, true)
-  document.fonts.load('700 20px "Bricolage Grotesque Variable"').then(paint)
+  document.fonts.load('600 20px "Poppins"').then(paint)
   mark()
   // Touch swipes are native; a mouse needs to drag the slides itself.
   track.addEventListener('pointerdown', e => {
@@ -254,7 +256,8 @@ async function start() {
     const limit = timeLimit(15)
     const [s] = await Promise.race([limit, Promise.all([
       createStage($('#stage'), { reduced, onProgress: p => progressTo(p * 0.9) }),
-      document.fonts.load('700 20px "Bricolage Grotesque Variable"'),
+      document.fonts.load('800 20px "Montserrat Variable"'),
+      document.fonts.load('500 20px "Poppins"'),
       $('.portrait').decode().catch(() => {}),
     ])])
     const hero = $$('.hero-slots [data-model]').map(slot => s.add(slot, { kind: 'hero' }))
