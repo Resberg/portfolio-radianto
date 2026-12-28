@@ -32,7 +32,7 @@ function carousel(p) {
   track.setAttribute('data-lenis-prevent-horizontal', '')
   const dots = el('div', { className: 'dots', ariaHidden: 'true' }, ...p.images.map(() => el('i')))
   const width = () => track.scrollWidth / (n + 2)
-  let now = 0
+  let now = p.start ?? 0
   const screen = el('canvas', { width: 720, height: 1417, className: 'screen', hidden: true }), g = screen.getContext('2d')
   screen.version = 0
   const paint = () => {
