@@ -119,6 +119,8 @@ h2{font-size:clamp(38px,7vw,120px)}
 .certs figcaption{margin-top:14px}.certs strong{display:block;font-size:1.12em;font-weight:600;line-height:1.35;margin-bottom:4px}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:32px;border-top:2px solid;padding-top:24px}
 .facts h3{font-size:1em;font-weight:500;margin-bottom:12px;opacity:.75}
+.apps{display:flex;flex-wrap:wrap;gap:20px 24px}.apps li{display:grid;justify-items:center;gap:8px;min-width:68px;font-size:14px;font-weight:500}
+.apps img{width:52px;height:52px;object-fit:contain}.apps [src$=webp]{border-radius:9px}
 .facts p{margin-bottom:12px}.facts strong{display:block;font-size:1.12em;font-weight:600;line-height:1.35}
 
 .contact{min-height:110svh;padding:16svh var(--pad) 24px;display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:1fr auto;gap:40px 4vw;align-items:center}
