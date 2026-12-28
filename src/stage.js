@@ -4,13 +4,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const VIEW = 10 // world units that fit the canvas height at z = 0
 const FOV = 28
-const GLB_BYTES = 1.38e6 // unpacked size: content-length is the gzipped one, which put the counter at 90% halfway
-const NET = { w: 2.8, h: 3.16, x: 0.52 } // flat dieline: size and horizontal center, in Blender units
+const GLB_BYTES = 1.93e6 // unpacked size: content-length is the gzipped one, which put the counter at 90% halfway
+const NET = { w: 3.44, h: 3.45, x: -1.02 } // flat dieline: size and horizontal center, in Blender units
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
 // Resting pose per model. `at` is the clip position (0-1) used to measure it.
 const POSES = {
-  Box: { yaw: -0.5, at: 1 }, Book: { yaw: 0.25, at: 1 }, Bag: { yaw: -0.4 },
+  Box: { yaw: -0.5, at: 1 }, Book: { yaw: 0.3, turn: 5 }, Bag: { yaw: -0.4 },
   Calendar: { yaw: 0.35 }, Sketch: { yaw: -0.3 },
   Gate: { yaw: -0.3, turn: 1.2 }, Phone: { yaw: -0.22, turn: 1 }, Monitor: { yaw: 0.3, turn: 1.4 },
 }
@@ -23,9 +23,9 @@ export async function createStage(canvas, { reduced, onProgress }) {
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-  scene.environmentIntensity = 0.75
+  scene.environmentIntensity = 0.55
   pmrem.dispose()
-  const sun = new THREE.DirectionalLight('#fff4e0', 2.2)
+  const sun = new THREE.DirectionalLight('#fff4e0', 1.9)
   sun.position.set(-5, 8, 12)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
@@ -37,10 +37,14 @@ export async function createStage(canvas, { reduced, onProgress }) {
   camera.position.z = VIEW / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
 
   const gltf = await new GLTFLoader().loadAsync('./models/objects.glb', e => onProgress(clamp(e.loaded / GLB_BYTES, 0, 1)))
-  gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true })
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return
+    o.castShadow = o.receiveShadow = true
+    if (o.material.map) o.material.map.anisotropy = 8 // keeps small type sharp at an angle
+    if (o.material.alphaTest) o.material.alphaToCoverage = true // smooth window edges
+  })
   const clips = {
     Box: THREE.AnimationClip.findByName(gltf.animations, 'Fold'),
-    Book: THREE.AnimationClip.findByName(gltf.animations, 'Open'),
     Calendar: THREE.AnimationClip.findByName(gltf.animations, 'Flip'),
     Gate: THREE.AnimationClip.findByName(gltf.animations, 'Spin'),
   }
@@ -94,7 +98,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
   function resize() {
     if (canvas.clientWidth === w && canvas.clientHeight === h) return
     w = canvas.clientWidth; h = canvas.clientHeight
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -152,7 +156,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
       a.seek(a.clip ?? clip)
       // The dieline is drawn around the front panel, so un-center it while it lies flat.
       if (a.from?.flat) a.holder.position.copy(a.center).multiplyScalar(clamp(a.k, 0, 1))
-      a.group.position.set((x - w / 2) * unit, (h / 2 - y) * unit, 0)
+      a.group.position.set((x - w / 2) * unit, (h / 2 - y) * unit, a.from?.z ? a.from.z * (1 - Math.min(a.k, 1)) : 0)
       a.group.scale.setScalar(Math.max(s, 0.001) * unit)
       a.group.rotation.set(pitch, yaw, roll)
     }

@@ -13,27 +13,46 @@
   "captions": [
    "Book cover and AR educational book mockup",
    "Cover and paper engineering exploration",
-   "Final cover artwork"
+   "Final cover artwork, ready for print"
   ],
-  "cover": 160
+  "cover": 160,
+  "palette": [
+   "#1c7a63",
+   "#0f5fae",
+   "#3ab4dc",
+   "#6b4423",
+   "#fddfb8"
+  ]
  },
  {
   "title": "Glow Juice Peel-Off Mask",
   "category": "Packaging",
-  "label": "Structural packaging · Coursework",
-  "desc": "Peel-off mask packaging for a fictional campus-assigned brand with a fantasy world theme. The box window acts as the main visual attraction while showing off the product.",
+  "label": "Secondary packaging · Coursework",
+  "desc": "Secondary packaging for a peel-off mask, made for a fictional campus-assigned brand with a fantasy world theme. The box window acts as the main visual attraction while showing off the product. The 3D box folds from the real print-ready dieline.",
   "tools": "Illustrator, Blender",
   "images": [
    29,
+   "glow-faw",
+   "glow-variants",
    163,
    "mask-print"
   ],
   "captions": [
    "Final packaging visualization",
-   "Structural packaging dieline",
+   "Secondary packaging structure: final artwork on the dieline, Strawberry Bright",
+   "Both variants: Strawberry Bright and Pomelo Bloom",
+   "Structure with fold lines and measurements",
    "Printed dielines before cutting"
   ],
-  "cover": 29
+  "cover": 29,
+  "team": "Made in collaboration with fellow Graphic Design students at Politeknik Negeri Jakarta.",
+  "palette": [
+   "#ee6aa8",
+   "#6144a0",
+   "#a6cf45",
+   "#fbdf83",
+   "#ee3364"
+  ]
  },
  {
   "title": "The Box That Becomes a Bag",
@@ -61,7 +80,15 @@
    "Box wrap dieline",
    "Measurement sketch"
   ],
-  "cover": 165
+  "cover": 165,
+  "team": "Made in collaboration with fellow Graphic Design students at Politeknik Negeri Jakarta.",
+  "palette": [
+   "#e06aa8",
+   "#f9cfcb",
+   "#5a45a0",
+   "#ee3364",
+   "#eab03a"
+  ]
  },
  {
   "title": "Pasa Rame Entrance Gate",
@@ -81,7 +108,14 @@
    "Pillar construction sketch",
    "The finished gate at the event"
   ],
-  "cover": "gate-concept"
+  "cover": "gate-concept",
+  "palette": [
+   "#3aa5d8",
+   "#7a1f95",
+   "#e8741c",
+   "#f7cf4e",
+   "#e83f7c"
+  ]
  },
  {
   "title": "Medal Recap",
@@ -110,7 +144,14 @@
    "Bronze medal: M. Rivky Syaputra",
    "Closing post: coach Ikhwan Lazuardy"
   ],
-  "cover": 167
+  "cover": 167,
+  "palette": [
+   "#eba35a",
+   "#825dd0",
+   "#262944",
+   "#f7f6f6",
+   "#a77a5e"
+  ]
  },
  {
   "title": "Bottle Product Render",
@@ -126,7 +167,14 @@
    "Final product render",
    "Blender work process"
   ],
-  "cover": 172
+  "cover": 172,
+  "palette": [
+   "#527106",
+   "#7fa030",
+   "#dbe6ba",
+   "#a9c274",
+   "#f9fce9"
+  ]
  },
  {
   "title": "Editorial, Calendar, and 3D",
@@ -146,7 +194,14 @@
    "Calendar design",
    "Computer desk render"
   ],
-  "cover": 175
+  "cover": 175,
+  "palette": [
+   "#fdedba",
+   "#bcb191",
+   "#c6201b",
+   "#4d2927",
+   "#0a0907"
+  ]
  },
  {
   "title": "Creative Sketches",
@@ -168,6 +223,13 @@
    "Shape exploration",
    "Decorative illustration"
   ],
-  "cover": 179
+  "cover": 179,
+  "palette": [
+   "#a9a9a9",
+   "#ffffff",
+   "#c66767",
+   "#595252",
+   "#cfcfcf"
+  ]
  }
 ]

@@ -90,6 +90,9 @@ const articles = projects.map((p, i) => {
   const [model, bg, dark] = LOOK[i]
   const slot = el('div', { className: 'slot' }, p.carousel ? carousel(p) : el('img', { src: src(p.cover), alt: '', loading: 'lazy' }))
   slot.dataset.model = model
+  slot.append(
+    el('span', { className: 'artboard', textContent: `Artboard ${i + 1}: ${p.tools}` }),
+    el('div', { className: 'swatches', ariaHidden: 'true' }, ...p.palette.map(c => { const s = el('i', { textContent: c }); s.style.setProperty('--c', c); return s })))
   const thumbs = p.carousel ? '' : el('div', { className: 'thumbs' }, ...p.images.map((id, j) => {
     const b = el('button', { type: 'button', onclick: () => openProject(i, j) }, el('img', { src: src(id), alt: p.captions[j], loading: 'lazy' }))
     b.setAttribute('aria-label', `Open ${p.title}: ${p.captions[j]}`)
@@ -97,7 +100,7 @@ const articles = projects.map((p, i) => {
   }))
   const a = el('article', { className: 'project' },
     el('div', { className: 'copy' },
-      el('p', { className: 'meta', textContent: p.label }), el('h3', { textContent: p.title }), el('p', { className: 'desc', textContent: p.desc }), thumbs,
+      el('p', { className: 'meta', textContent: p.label }), el('h3', { textContent: p.title }), el('p', { className: 'desc', textContent: p.desc }), p.team ? el('p', { className: 'team', textContent: p.team }) : '', thumbs,
       el('button', { type: 'button', className: 'button', textContent: 'View project', onclick: () => openProject(i) })),
     slot)
   a.dataset.bg = bg
@@ -124,7 +127,7 @@ function openProject(i, focusImage = 0) {
   const p = projects[i], n = projects.length
   const figures = p.images.map((id, j) => el('figure', {}, el('img', { src: src(id), alt: p.captions[j] }), el('figcaption', { textContent: p.captions[j] })))
   $('#detail-content').replaceChildren(
-    el('p', { textContent: p.label }), el('h2', { id: 'detail-title', textContent: p.title }), el('p', { textContent: p.desc }), el('p', { textContent: `Tools: ${p.tools}` }),
+    el('p', { textContent: p.label }), el('h2', { id: 'detail-title', textContent: p.title }), el('p', { textContent: p.desc }), ...(p.team ? [el('p', { textContent: p.team })] : []), el('p', { textContent: `Tools: ${p.tools}` }),
     el('div', { className: 'gallery' }, ...figures),
     el('div', { className: 'dialog-nav' },
       el('button', { type: 'button', textContent: 'Previous project', onclick: () => openProject((i + n - 1) % n) }),
@@ -268,11 +271,18 @@ async function start() {
       button.disabled = false
       button.onclick = async () => {
         if (box.clip !== null) return // still folding
+        // Fly to the middle, open into the full dieline, fold up again, fly home.
+        const size = Math.min(innerWidth * 0.9 / 3.44, innerHeight * 0.76 / 3.45), middle = innerWidth / 2
+        const from = { x: middle + size * 1.02, y: innerHeight * 0.52, s: size, z: 2, flat: true } // z: in front of the other objects
         box.clip = 1
+        box.from = from
         await Promise.race([wake(), new Promise(r => setTimeout(r, 300))]) // fold anyway if audio never starts
-        gsap.timeline({ onUpdate: hear(box), onComplete: () => { box.clip = null } })
-          .to(box, { clip: 0, duration: 0.7, ease: 'power2.inOut' })
-          .to(box, { clip: 1, duration: 2, ease: 'power1.inOut' }, '+=0.1')
+        gsap.timeline({ onUpdate: hear(box), onComplete: () => { box.clip = box.from = null; box.holder.position.copy(box.center) } })
+          .to(box, { k: 0.0001, duration: 0.9, ease: 'power3.inOut' })
+          .to(box, { clip: 0, duration: 0.9, ease: 'power2.inOut' }, '<0.1')
+          .to(box, { clip: 1, duration: 2.4, ease: 'power1.inOut' }, '+=0.7')
+          .to(from, { x: middle, s: Math.min(size, innerHeight * 0.24), duration: 2, ease: 'power2.inOut' }, '<')
+          .to(box, { k: 1, duration: 0.9, ease: 'expo.inOut' })
       }
     }
     if (import.meta.env.DEV) window.__dev = { stage: s, lenis, gsap }

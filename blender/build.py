@@ -34,6 +34,11 @@ def mat(name, color="#ffffff", tex=None, rough=.5, metal=0.0, alpha=1.0):
         t = m.node_tree.nodes.new("ShaderNodeTexImage")
         t.image = bpy.data.images.load(str(TEX / tex), check_existing=True)
         m.node_tree.links.new(t.outputs["Color"], p.inputs["Base Color"])
+        if tex.endswith(".png"):  # cut-out: rounding the alpha exports as glTF MASK
+            r = m.node_tree.nodes.new("ShaderNodeMath")
+            r.operation = "ROUND"
+            m.node_tree.links.new(t.outputs["Alpha"], r.inputs[0])
+            m.node_tree.links.new(r.outputs[0], p.inputs["Alpha"])
     return m
 
 
@@ -156,74 +161,106 @@ def turn(ob, clip, axis, deg, start, end):
     animate(ob, clip, "rotation_euler", keys)
 
 
-# ---- Glow Juice carton: a flat dieline that folds shut ----
-W, H, D, T = .92, 2.0, .42, .012
+# ---- Glow Juice carton: Radianto's print-ready dieline, folded. Outlines are pixels of blender/source/glow-faw.webp. ----
+SHEET = (1258, 1280)
+PX, CX, CZ = 2 / 731, 1000, 664.5  # units per pixel; center of the front panel
+T = .007
 box = root("Box")
 inner = mat("board", "#fbeee6", rough=.8)
-front = mat("box_front", tex="box_front.jpg", rough=.38)
-side = mat("box_side", tex="box_side.jpg", rough=.38)
-flap = mat("box_flap", "#d8304f", rough=.45)
-h = H / 2
+art = mat("box_faw", tex="box_faw.png", rough=.36)
 
 
-def flap_pts(w, d, c=.05):
-    return [(0, 0), (w, 0), (w - c, d), (c, d)]
+def panel(name, parent, hinge, pts, axis, deg, start, end, lift=0, inside=None):
+    """Part of the sheet, turning around `hinge` (pixels). pts is clockwise in pixels."""
+    hx, hy = hinge
+    px, py = parent["hinge"] if parent else (CX, CZ)
+    local = [((x - hx) * PX, (hy - y) * PX) for x, y in reversed(pts)]
+    ob = plate(name, parent or box, ((hx - px) * PX, 0, (py - hy) * PX + lift), local, T, art, inner, inside)
+    ob["hinge"] = hinge
+    uv = ob.data.uv_layers[0]
+    for f in ob.data.polygons:
+        for li in f.loop_indices:
+            v = ob.data.vertices[ob.data.loops[li].vertex_index].co
+            uv.data[li].uv = ((hx + v.x / PX) / SHEET[0], 1 - (hy - v.z / PX) / SHEET[1])
+    if deg:
+        turn(ob, "Fold", axis, deg, start, end)
+    return ob
 
 
-def down(pts):
-    return [(x, -z) for x, z in reversed(pts)]
+def wall(x0, x1):
+    return ((x0, 299), (x1, 299), (x1, 1030), (x0, 1030))
 
 
-f = plate("Box_front", box, (0, 0, 0), rect(-W / 2, -h, W / 2, h), T, front, inner)
-r = plate("Box_right", f, (W / 2, 0, 0), rect(0, -h, D, h), T, side, inner)
-b = plate("Box_back", r, (D, 0, 0), rect(0, -h, W, h), T, front, inner)
-g = plate("Box_glue", b, (W, 0, 0), [(0, -h), (.12, -h + .08), (.12, h - .08), (0, h)], T, inner, inner)
-l = plate("Box_left", f, (-W / 2, 0, 0), rect(-D, -h, 0, h), T, side, inner)
-turn(l, "Fold", "Z", -90, 6, 34)
-turn(r, "Fold", "Z", 90, 0, 28)
-turn(b, "Fold", "Z", 90, 8, 38)
-turn(g, "Fold", "Z", 92, 0, 26)
-for s, z, up in (("top", h, True), ("bottom", -h, False)):
-    k = -1 if up else 1
-    shape = (lambda p: p) if up else down
-    t0 = 60 if up else 36
-    for nm, par, x in (("r", r, 0), ("l", l, -D)):
-        fl = plate(f"Box_{s}_dust_{nm}", par, (x, 0, z), shape(flap_pts(D, .3)), T, flap, inner)
-        turn(fl, "Fold", "X", 94 * k, t0, t0 + 14)
-    lid = plate(f"Box_{s}_lid", f, (-W / 2, 0, z), shape(rect(0, 0, W, D)), T, flap, inner)
-    turn(lid, "Fold", "X", 90 * k, t0 + 8, t0 + 24)
-    tuck = plate(f"Box_{s}_tuck", lid, (0, 0, D if up else -D), shape(flap_pts(W, .16, .08)), T, flap, inner)
-    turn(tuck, "Fold", "X", 88 * k, t0 + 4, t0 + 20)
+f = panel("Box_front", None, (CX, CZ), wall(825, 1174), None, 0, 0, 0, inside=mat("box_inside", tex="box_inside.png", rough=.8))
+girl = panel("Box_girl", f, (825, CZ), wall(588, 825), "Z", -90, 0, 28)
+back = panel("Box_back", girl, (588, CZ), wall(238, 588), "Z", -90, 4, 34)
+how = panel("Box_how", back, (238, CZ), wall(1, 238), "Z", -90, 8, 38)
+panel("Box_glue", f, (1174, CZ), ((1174, 302), (1255, 427), (1255, 906), (1174, 1027)), "Z", 94, 0, 26)
+# Bottom, then the sachet drops in, then the top closes.
+for nm, par, x0, x1, deg, t0, lift in (("how", how, 3, 236, 92, 36, T), ("girl", girl, 590, 823, 92, 36, T), ("back", back, 240, 586, 91, 40, T * .5), ("front", f, 827, 1172, 90, 44, 0)):
+    y1 = 1156 if nm in ("how", "girl") else 1262
+    panel(f"Box_bottom_{nm}", par, (x0, 1030), ((x0, 1030), (x1, 1030), (x1, y1), (x0, y1)), "X", deg, t0, t0 + 14, lift)
+panel("Box_top_how", how, (5, 299), ((5, 299), (5, 272), (16, 260), (40, 187), (48, 176), (60, 174), (233, 174), (233, 299)), "X", -93, 62, 74, -T)
+panel("Box_top_girl", girl, (592, 299), ((592, 299), (592, 174), (766, 174), (778, 178), (786, 188), (810, 260), (821, 272), (821, 299)), "X", -93, 62, 74, -T)
+lid = panel("Box_top_lid", back, (240, 299), ((240, 299), (240, 68), (586, 68), (586, 299)), "X", -90, 68, 84)
+panel("Box_top_tuck", lid, (246, 68), ((246, 68), (246, 38), (252, 18), (264, 6), (282, 2), (544, 2), (562, 6), (574, 18), (580, 38), (580, 68)), "X", -88, 64, 80)
+sachet = plate("Box_sachet", box, (0, .2, 0), rect(-.4, -.93, .4, .72), .05, mat("sachet", tex="sachet.jpg", rough=.3), mat("sachet_back", "#f3b3c9", rough=.4))
+for fr, k in ((0, 0), (44, 0), (48, 1)):  # hidden while the sheet is flat
+    sachet.scale = (k, k, k)
+    sachet.keyframe_insert("scale", frame=fr)
+animate(sachet, "Fold", "location", [(0, (0, .2, 1.9)), (46, (0, .2, 1.9)), (62, (0, .2, 0))])
 
-# ---- Climate Change? book: opens to its real spread ----
+# ---- Climate Change? book, wrapped in the print cover ----
 W, H, BT = 1.2, 1.7, .16
 book = root("Book")
 paper = mat("paper", "#f7f2e6", rough=.9)
 green = mat("book_green", "#1c7a63", rough=.5)
-plate("Book_back", book, (-W / 2, BT / 2, 0), rect(0, -H / 2, W, H / 2), .02, green, green, mat("book_back", tex="book_back.jpg", rough=.4))
-cube("Book_spine", book, green, (-W / 2, 0, 0), (.02, BT + .02, H), .006)
-cube("Book_pages", book, paper, (-.02, .012, 0), (W - .06, BT - .03, H - .06), 0)
-plate("Book_spread", book, (-W / 2 + .01, -BT / 2 + .022, 0), rect(0, -H / 2 + .03, W - .06, H / 2 - .03), .002, mat("page_right", tex="page_right.jpg", rough=.8), paper)
-# Hinged mid-spine so the open cover lies behind the pages instead of cutting through them.
-cov = plate("Book_cover", book, (-W / 2, 0, 0), rect(0, -H / 2, W, H / 2), .02, mat("book_front", tex="book_front.jpg", rough=.35), green, y0=-BT / 2 - .01)
-turn(cov, "Open", "Z", -180, 0, 40)
-for i in range(4):
-    lf = plate(f"Book_leaf{i}", book, (-W / 2 + .01, -BT / 2 + .012 + i * .002, 0), rect(0, -H / 2 + .03, W - .06, H / 2 - .03), .001, paper, paper,
-               mat("page_left", tex="page_left.jpg", rough=.8) if i == 3 else None)
-    turn(lf, "Open", "Z", -174 + i * 2, 8 + i * 7, 46 + i * 7)
-animate(book, "Open", "location", [(0, (0, 0, 0)), (44, (W / 2, 0, 0))])
+plate("Book_back", book, (-W / 2, BT / 2, 0), rect(0, -H / 2, W, H / 2), .02, green, green, mat("book_back", tex="book_back.jpg", rough=.35))
+spine = plate("Book_spine", book, (-W / 2, BT / 2 + .02, 0), rect(0, -H / 2, BT + .05, H / 2), .012, mat("book_spine", tex="book_spine.jpg", rough=.35), green)
+spine.rotation_euler = (0, 0, math.radians(-90))
+cube("Book_pages", book, paper, (-.02, .01, 0), (W - .06, BT - .01, H - .06), 0)
+cov = plate("Book_cover", book, (-W / 2, 0, 0), rect(0, -H / 2, W, H / 2), .02, mat("book_front", tex="book_front.jpg", rough=.35), green, y0=-BT / 2 - .03)
 
-# ---- The Box That Becomes a Bag ----
+# ---- The Box That Becomes a Bag: 22.4 x 23.8 x 4.8 cm in the construction drawing ----
 bag = root("Bag")
-pink, purple = mat("bag_pink", "#e8559a", rough=.4), mat("bag_purple", "#6a2fb0", rough=.3)
-cube("Bag_body", bag, pink, (0, 0, -.35), (1.35, .5, 1.05), .05)
-cube("Bag_lid", bag, mat("bag_lid", "#f283b5", rough=.4), (0, 0, .13), (1.41, .56, .3), .05)
+BW, BH, BD = 1.4, 1.48, .34
+purple, gold = mat("bag_purple", "#6a2fb0", rough=.3), mat("gold", "#eab03a", rough=.3, metal=.45)
+pink, red = mat("bag_pink", "#ee6aa8", rough=.4), mat("bag_red", "#ee4460", rough=.4)
+leaf, dark = mat("bag_leaf", "#8cc63f", rough=.5), mat("bag_dark", "#4a1530", rough=.5)
+cube("Bag_core", bag, mat("bag_side", "#e893bd", rough=.45), (0, .01, 0), (BW, BD - .02, BH), .012)
+plate("Bag_front", bag, (0, -BD / 2 - .012, 0), rect(-BW / 2, -BH / 2, BW / 2, BH / 2), .012, mat("bag_body", tex="bag_body.jpg", rough=.42), pink)
+
+
+def scallop(w, top, bottom, k=0):
+    """Flap outline: straight top, five round lobes that hang lower towards the middle."""
+    pts = [(w / 2, top), (-w / 2, top)]
+    lobe = w / 5
+    for i in range(5):
+        cx, cz = -w / 2 + lobe * (i + .5), bottom + (.2, .09, 0, .09, .2)[i]
+        pts += [(cx + (lobe / 2 + k) * math.cos(a), cz + (lobe / 2 + k) * math.sin(a)) for a in (math.pi + math.pi * n / 10 for n in range(11))]
+    return pts
+
+
+plate("Bag_trim", bag, (0, -BD / 2 - .024, 0), scallop(BW, BH / 2, .06, .025), .012, gold, gold)
+plate("Bag_flap", bag, (0, -BD / 2 - .036, 0), scallop(BW, BH / 2, .1), .012, mat("bag_flap", tex="bag_flap.jpg", rough=.36), purple)
+cube("Bag_lid", bag, mat("bag_lid", "#e8437f", rough=.4), (0, 0, BH / 2 + .008), (BW, BD + .06, .016), .005)
 for s in (-1, 1):
-    ball(f"Bag_bow{s}", bag, purple, (s * .24, -.33, .05), (.25, .08, .15), (0, s * -.35, 0))
-    cube(f"Bag_tail{s}", bag, purple, (s * .13, -.3, -.22), (.12, .03, .42), .012, (0, s * -.3, 0))
-    cyl(f"Bag_ring{s}", bag, mat("gold", "#eab03a", rough=.3, metal=.45), (s * .72, 0, .1), .07, .05, (0, math.pi / 2, 0), .01)
-ball("Bag_knot", bag, purple, (0, -.36, .05), (.09, .08, .1))
-tube("Bag_strap", bag, purple, [(-.74, 0, .1), (-.86, 0, .6), (-.6, 0, 1.3), (0, 0, 1.55), (.6, 0, 1.3), (.86, 0, .6), (.74, 0, .1)], .035)
+    ball(f"Bag_bow{s}", bag, purple, (s * .2, -BD / 2 - .11, -.06), (.2, .065, .12), (0, s * -.35, 0))
+    cube(f"Bag_tail{s}", bag, purple, (s * .1, -BD / 2 - .07, -.24), (.09, .025, .3), .01, (0, s * -.3, 0))
+    cyl(f"Bag_ring{s}", bag, gold, (s * (BW / 2 + .015), 0, .55), .06, .04, (0, math.pi / 2, 0), .01)
+ball("Bag_knot", bag, purple, (0, -BD / 2 - .13, -.06), (.07, .06, .08))
+Y = -BD / 2 - .09
+cube("Bag_strawberry", bag, pink, (-.37, Y, -.5), (.34, .12, .32), .02)
+cube("Bag_pomelo", bag, red, (.37, Y, -.5), (.4, .12, .32), .04)
+for s in (-1, 1):
+    cyl(f"Bag_ear_p{s}", bag, pink, (-.37 + s * .11, Y, -.31), .07, .12, (0, 0, 0), verts=24, r2=.01)
+    cyl(f"Bag_ear_r{s}", bag, red, (.37 + s * .15, Y, -.31), .08, .13, (0, 0, 0), verts=24, r2=.01)
+    ball(f"Bag_eye_p{s}", bag, mat("bag_eye", "#fbdf83", rough=.4), (-.37 + s * .08, Y - .062, -.5), (.035, .012, .05))
+    cube(f"Bag_eye_r{s}", bag, dark, (.37 + s * .09, Y - .063, -.48), (.1, .01, .016), .004, (0, s * .12, 0))
+ball("Bag_leaf", bag, leaf, (-.37, Y, -.33), (.09, .06, .035))
+for i in range(4):
+    ball(f"Bag_grass{i}", bag, leaf, (.22 + i * .1, Y - .02, -.65), (.06, .07, .05))
+tube("Bag_strap", bag, purple, [(-BW / 2 - .02, 0, .55), (-.9, 0, 1.0), (-.6, 0, 1.6), (0, 0, 1.8), (.6, 0, 1.6), (.9, 0, 1.0), (BW / 2 + .02, 0, .55)], .03)
 
 # ---- Calendar: January flips away to reveal November ----
 W, H = 1.0, 2.0
@@ -245,7 +282,7 @@ tilt.rotation_euler = (.12, .6, 0)
 cyl("Pencil_body", tilt, mat("pencil", "#b8573c", rough=.35), (0, 0, .15), .075, 1.3, verts=6)
 cyl("Pencil_wood", tilt, mat("rawwood", "#e6c193", rough=.7), (0, 0, -.6), .02, .2, verts=24, r2=.075)
 cyl("Pencil_lead", tilt, metal, (0, 0, -.72), .001, .05, verts=16, r2=.02)
-cyl("Pencil_ferrule", tilt, mat("gold"), (0, 0, .85), .078, .12)
+cyl("Pencil_ferrule", tilt, gold, (0, 0, .85), .078, .12)
 cyl("Pencil_eraser", tilt, mat("eraser", "#ef9aa6", rough=.8), (0, 0, .97), .072, .14, bevel=.025)
 
 # ---- Pasa Rame entrance gate, laid out on the pixels of the concept drawing ----
@@ -364,7 +401,7 @@ cube("Monitor_foot", mon, metal, (0, .04, -.74), (.75, .46, .035), .015)
 
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "blender/objects.blend"))
 bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), export_format="GLB", export_apply=True,
-                          export_animation_mode="NLA_TRACKS", export_image_format="AUTO", export_yup=True)
+                          export_animation_mode="NLA_TRACKS", export_image_format="WEBP", export_image_quality=86, export_yup=True)
 
 # Contact sheet so the models can be checked without opening Blender.
 import sys

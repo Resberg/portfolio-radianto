@@ -6,11 +6,9 @@ export function unlock() {
   if (!ctx) {
     ctx = new AudioContext()
     out = ctx.createGain()
-    out.gain.value = 1.1
-    const limiter = ctx.createDynamicsCompressor() // folds that land together stay loud without distorting
-    limiter.threshold.value = -10
-    limiter.ratio.value = 12
-    limiter.attack.value = 0.001
+    out.gain.value = 4
+    const limiter = ctx.createWaveShaper() // very loud, but rounds the peaks off instead of tearing
+    limiter.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4))
     const soft = ctx.createBiquadFilter() // paper is crisp, not hissy
     soft.frequency.value = 5500
     out.connect(soft).connect(limiter).connect(ctx.destination)
