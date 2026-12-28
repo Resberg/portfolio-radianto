@@ -210,7 +210,7 @@ for fr, k in ((0, 0), (44, 0), (48, 1)):  # hidden while the sheet is flat
     sachet.keyframe_insert("scale", frame=fr)
 animate(sachet, "Fold", "location", [(0, (0, .2, 1.9)), (46, (0, .2, 1.9)), (62, (0, .2, 0))])
 
-# ---- Climate Change? book, wrapped in the print cover ----
+# ---- Climate Change? book, wrapped in the print cover: opens to its real spread ----
 W, H, BT = 1.2, 1.7, .16
 book = root("Book")
 paper = mat("paper", "#f7f2e6", rough=.9)
@@ -220,6 +220,21 @@ spine = plate("Book_spine", book, (-W / 2, BT / 2 + .02, 0), rect(0, -H / 2, BT 
 spine.rotation_euler = (0, 0, math.radians(-90))
 cube("Book_pages", book, paper, (-.02, .01, 0), (W - .06, BT - .01, H - .06), 0)
 cov = plate("Book_cover", book, (-W / 2, 0, 0), rect(0, -H / 2, W, H / 2), .02, mat("book_front", tex="book_front.jpg", rough=.35), green, y0=-BT / 2 - .03)
+plate("Book_spread", book, (-W / 2 + .01, -BT / 2 + .0125, 0), rect(0, -H / 2 + .03, W - .06, H / 2 - .03), .002, mat("page_right", tex="page_right.jpg", rough=.8), paper)
+turn(cov, "Open", "Z", -180, 0, 40)  # hinged mid-spine, so the open cover lies behind the pages
+# One action per object: the exporter keeps a single "Open" track for each, so location keys go in before the turn.
+for fr, y in ((0, BT / 2 + .02), (40, BT / 2 + .05)):  # spine swings flat behind both covers
+    spine.location = (-W / 2 + fr * .0025, y, 0)
+    spine.keyframe_insert("location", frame=fr)
+animate(spine, "Open", "rotation_euler", [(0, spine.rotation_euler[:]), (40, (0, 0, -math.pi))])
+for i in range(4):
+    lf = plate(f"Book_leaf{i}", book, (-W / 2 + .01, -BT / 2 + .0035 + i * .002, 0), rect(0, -H / 2 + .03, W - .06, H / 2 - .03), .001, paper, paper,
+               mat("page_left", tex="page_left.jpg", rough=.8) if i == 3 else None)
+    for fr, k in ((0, i), (8 + i * 7, i), (46 + i * 7, 3 - i)):  # the stack order flips with the pages
+        lf.location.y = -BT / 2 + .0035 + k * .002
+        lf.keyframe_insert("location", frame=fr)
+    turn(lf, "Open", "Z", -174 + i * 2, 8 + i * 7, 46 + i * 7)
+animate(book, "Open", "location", [(0, (0, 0, 0)), (44, (W / 2, 0, 0))])
 
 # ---- The Box That Becomes a Bag: 22.4 x 23.8 x 4.8 cm in the construction drawing ----
 bag = root("Bag")

@@ -4,13 +4,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 const VIEW = 10 // world units that fit the canvas height at z = 0
 const FOV = 28
-const GLB_BYTES = 1.93e6 // unpacked size: content-length is the gzipped one, which put the counter at 90% halfway
+const GLB_BYTES = 2.01e6 // unpacked size: content-length is the gzipped one, which put the counter at 90% halfway
 const NET = { w: 3.44, h: 3.45, x: -1.02 } // flat dieline: size and horizontal center, in Blender units
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
-// Resting pose per model. `at` is the clip position (0-1) used to measure it.
+// Resting pose per model. `at` is the clip position (0-1) used to measure it, `open` a wider position a project slot must also fit.
 const POSES = {
-  Box: { yaw: -0.5, at: 1 }, Book: { yaw: 0.3, turn: 5 }, Bag: { yaw: -0.4 },
+  Box: { yaw: -0.5, at: 1 }, Book: { yaw: 0.3, open: 1 }, Bag: { yaw: -0.4 },
   Calendar: { yaw: 0.35 }, Sketch: { yaw: -0.3 },
   Gate: { yaw: -0.3, turn: 1.2 }, Phone: { yaw: -0.22, turn: 1 }, Monitor: { yaw: 0.3, turn: 1.4 },
 }
@@ -45,6 +45,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
   })
   const clips = {
     Box: THREE.AnimationClip.findByName(gltf.animations, 'Fold'),
+    Book: THREE.AnimationClip.findByName(gltf.animations, 'Open'),
     Calendar: THREE.AnimationClip.findByName(gltf.animations, 'Flip'),
     Gate: THREE.AnimationClip.findByName(gltf.animations, 'Spin'),
   }
@@ -65,6 +66,8 @@ export async function createStage(canvas, { reduced, onProgress }) {
       // Stop just short of the end: at exactly `duration` a looping action wraps to frame 0.
       seek = p => { if (p !== last) mixer.setTime(clamp(p, 0, 0.9999) * clips[name].duration); last = p }
     }
+    let open = null
+    if (pose.open && kind === 'project') { seek(pose.open); open = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()) }
     seek(pose.at ?? 0)
     const bounds = new THREE.Box3().setFromObject(model)
     const size = bounds.getSize(new THREE.Vector3())
@@ -72,7 +75,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
     holder.position.copy(bounds.getCenter(new THREE.Vector3())).negate()
     const group = new THREE.Group().add(holder)
     scene.add(group)
-    const actor = { slot, name, kind, group, holder, center: holder.position.clone(), size, seek, pose, seed: actors.length * 1.7, spin: 0, spinV: 0, k: 1, from: null, clip: null }
+    const actor = { slot, name, kind, group, holder, center: holder.position.clone(), size, open, seek, pose, seed: actors.length * 1.7, spin: 0, spinV: 0, k: 1, from: null, clip: null }
     const screen = slot.querySelector('.screen')
     if (screen) { // the page draws this screen, so it shows at full brightness
       const map = new THREE.CanvasTexture(screen)
@@ -122,6 +125,7 @@ export async function createStage(canvas, { reduced, onProgress }) {
       if (a.kind === 'project') {
         s *= 0.86
         clip = smoothstep(p, 0.12, 0.5)
+        if (a.open) s = lerp(s, Math.min(r.width / a.open.x, r.height / a.open.y) * 0.92, clip)
         if (!reduced) yaw += (0.5 - p) * (a.pose.turn ?? 2.2)
         if (!a.held) { a.spin += a.spinV; a.spinV *= 0.94; a.spin *= 0.985 }
         yaw += a.spin + pointer.sx * 0.2
