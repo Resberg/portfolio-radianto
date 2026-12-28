@@ -6,6 +6,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import projects from './projects.json'
+import cvPage from '../cv/cv.html?raw'
 import { createStage } from './stage.js'
 import { foldSound, unlock } from './sound.js'
 
@@ -123,7 +124,7 @@ $('.filters').append(...Object.entries(FILTERS).map(([key, label]) => {
   return b
 }))
 
-/* ---------- project dialog ---------- */
+/* ---------- dialogs ---------- */
 const dialog = $('#detail')
 function openProject(i, focusImage = 0) {
   const p = projects[i], n = projects.length
@@ -138,10 +139,20 @@ function openProject(i, focusImage = 0) {
   dialog.scrollTop = 0
   if (focusImage) figures[focusImage].querySelector('img').decode().catch(() => {}).then(() => figures[focusImage].scrollIntoView({ block: 'center' }))
 }
-dialog.setAttribute('data-lenis-prevent', '')
-$('#close').onclick = () => dialog.close()
-dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close() })
-dialog.addEventListener('close', () => lenis?.start())
+// The pop-up shows the same page the PDF is printed from, so the two never differ.
+const cv = $('#cv')
+$('.cv').append(...new DOMParser().parseFromString(cvPage, 'text/html').body.childNodes)
+$('#cv-open').onclick = e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return // new-tab clicks still get the PDF
+  e.preventDefault()
+  cv.showModal(); cv.scrollTop = 0; lenis?.stop()
+}
+for (const d of [dialog, cv]) {
+  d.setAttribute('data-lenis-prevent', '')
+  d.querySelector('.dialog-bar button').onclick = () => d.close()
+  d.addEventListener('click', e => { if (e.target === d) d.close() })
+  d.addEventListener('close', () => lenis?.start())
+}
 
 /* ---------- text pieces ---------- */
 $$('.hero h1 > span').forEach(s => s.replaceChildren(...[...s.textContent].map(c => el('b', { textContent: c }))))
