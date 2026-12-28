@@ -21,3 +21,4 @@ npm run build    # hasil di dist/
 - Gambar: `public/img/`
 - Model 3D: `blender/build.py`, lalu `npm run models` (perlu Blender dan Python + Pillow di PATH). Hasilnya `public/models/objects.glb`; `blender/objects.blend` bisa dibuka langsung.
 - CV (tombol CV di header): `cv/cv.html`, lalu `npm run cv`. Hasilnya `public/CV-Radianto-Al-Halim.pdf`. Pop up CV di situs membaca `cv/cv.html` yang sama.
+- Suara lipatan kotak: `public/sound/paper.mp3`, rekaman asli "Road map #1" dari Joseph Sardin, [BigSoundBank](https://bigsoundbank.com/road-map-1-s2796.html), lisensi CC0.
