@@ -286,11 +286,14 @@ cal = root("Calendar")
 metal = mat("steel", "#33383a", rough=.35, metal=.8)
 plate("Cal_board", cal, (0, .04, 1), rect(-W / 2, -H, W / 2, 0), .03, paper, paper)
 plate("Cal_nov", cal, (0, .03, 1), rect(-W / 2 + .01, -H + .01, W / 2 - .01, -.0), .004, mat("cal_nov", tex="177.jpg", rough=.7), paper)
-jan = plate("Cal_jan", cal, (0, 0, 1.03), rect(-W / 2 + .01, -H - .02, W / 2 - .01, -.03), .004, mat("cal_jan", tex="176.jpg", rough=.5), paper)
-turn(jan, "Flip", "X", -352, 0, 50)
+# January turns around the middle of the rings while its holes slide along the wire, from in front of the board to behind it, so it never cuts through.
+hinge = link(bpy.data.objects.new("Cal_hinge", None), cal, (0, .05, 1))
+jan = plate("Cal_jan", hinge, (0, -.032, 0), rect(-W / 2 + .01, -H - .01, W / 2 - .01, -.013), .004, mat("cal_jan", tex="176.jpg", rough=.5), paper)
+turn(hinge, "Flip", "X", -353, 0, 50)
+animate(jan, "Flip", "location", [(0, (0, -.032, 0)), (50, (0, .036, 0))])
 for i in range(12):
-    bpy.ops.mesh.primitive_torus_add(major_radius=.05, minor_radius=.009, major_segments=20, minor_segments=8)
-    finish(bpy.context.object, f"Cal_ring{i}", cal, metal, (-.44 + i * .08, .03, 1.02), (0, math.pi / 2, 0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=.07, minor_radius=.009, major_segments=28, minor_segments=8)
+    finish(bpy.context.object, f"Cal_ring{i}", cal, metal, (-.44 + i * .08, .05, 1), (0, math.pi / 2, 0))
 
 # ---- Sketch sheet and pencil ----
 sk = root("Sketch")
