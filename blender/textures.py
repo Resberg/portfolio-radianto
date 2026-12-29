@@ -115,27 +115,13 @@ gate = Image.open(IMG / "gate-concept.webp").convert("RGB")
 for name, area in (("gate_logo", (428, 148, 842, 322)), ("gate_departures", (225, 586, 388, 623)),
                    ("gate_checkin", (226, 697, 418, 799)), ("gate_free", (938, 705, 1091, 801))):
     enlarge(gate.crop(area), 2).save(OUT / f"{name}.jpg", quality=92)
-Image.open(IMG / "172.webp").convert("RGB").save(OUT / "monitor.jpg", quality=90)
 
-# Computer desk: his own page layouts on the screen, and the light the LED strip throws on the case (render 178).
-screen = Image.new("RGB", (1280, 720), "#e9ebf0")
-d = ImageDraw.Draw(screen)
-d.rectangle((0, 0, 1280, 44), fill="#30343d")
-d.rectangle((0, 672, 1280, 720), fill="#1c1f26")
-for i, c in enumerate(("#4aa3ff", "#f2b84b", "#ec4d8b", "#7fd36b")):
-    d.rounded_rectangle((548 + i * 48, 682, 576 + i * 48, 710), 6, fill=c)
-x = 150
-for n in ("175", "176", "177"):
-    page = Image.open(IMG / f"{n}.webp").convert("RGB")
-    page = page.resize((round(page.width * 560 / page.height), 560), Image.LANCZOS)
-    d.rectangle((x + 6, 84, x + page.width + 6, 650), fill="#c3c7d0")
-    screen.paste(page, (x, 78))
-    x += page.width + 34
-screen.save(OUT / "desk_screen.jpg", quality=90)
-glow = Image.new("RGB", (310, 675), "#25272c")
-light = Image.new("RGB", glow.size)
-d = ImageDraw.Draw(light)
-d.line((47, 47, 177, 392), fill="#ff3fe0", width=46)
-d.line((177, 392, 124, 660), fill="#35ff3a", width=46)
-light = light.filter(ImageFilter.GaussianBlur(38))
-ImageChops.add(glow, light).save(OUT / "desk_glow.jpg", quality=90)
+# Bottle label, unrolled from the round bottle in his own render (source/bottle.webp is a crop of it) and lit up to paper white.
+photo = Image.open(SRC / "bottle.webp").convert("RGB")
+label = Image.new("RGB", (640, 1228))
+for i in range(label.width):
+    k = i / (label.width - 1)
+    x = 108.5 + 53 * math.sin(math.radians(-78 + 121 * k))  # bottle axis and radius in the crop; the label runs from 78 degrees left to 43 right
+    t = (x - 55.5) / 90
+    label.paste(photo.transform((1, label.height), Image.Transform.EXTENT, (x - .5, 222 + 2.4 * t, x + .5, 470 + 4.8 * t), Image.Resampling.BICUBIC), (i, 0))
+label.point(lambda v: min(255, round(v * 1.32))).filter(ImageFilter.UnsharpMask(4, 80, 2)).save(OUT / "label.jpg", quality=92)
