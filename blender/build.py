@@ -18,7 +18,7 @@ def rgb(h):
     return [*[x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], 1]
 
 
-def mat(name, color="#ffffff", tex=None, rough=.5, metal=0.0, alpha=1.0):
+def mat(name, color="#ffffff", tex=None, rough=.5, metal=0.0, alpha=1.0, emit=0.0):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -28,12 +28,17 @@ def mat(name, color="#ffffff", tex=None, rough=.5, metal=0.0, alpha=1.0):
     p.inputs["Roughness"].default_value = rough
     p.inputs["Metallic"].default_value = metal
     p.inputs["Alpha"].default_value = alpha
+    if emit:
+        p.inputs["Emission Color"].default_value = rgb(color)
+        p.inputs["Emission Strength"].default_value = emit
     if alpha < 1:
         m.surface_render_method = "BLENDED"
     if tex:
         t = m.node_tree.nodes.new("ShaderNodeTexImage")
         t.image = bpy.data.images.load(str(TEX / tex), check_existing=True)
         m.node_tree.links.new(t.outputs["Color"], p.inputs["Base Color"])
+        if emit:
+            m.node_tree.links.new(t.outputs["Color"], p.inputs["Emission Color"])
         if tex.endswith(".png"):  # cut-out: rounding the alpha exports as glTF MASK
             r = m.node_tree.nodes.new("ShaderNodeMath")
             r.operation = "ROUND"
@@ -120,13 +125,10 @@ def tube(name, parent, m, pts, r, smooth=True):
     return link(bpy.data.objects.new(name, cu), parent)
 
 
-def lathe(name, parent, m, profile, seg=48, arc=None):
-    """Spin a (radius, height) profile around Z; arc is (from, to) in degrees, or the full circle."""
-    a0, a1 = (math.radians(d) for d in arc or (0, 360))
-    n = seg + bool(arc)  # a full circle closes on its first column
+def lathe(name, parent, m, profile, seg=48):
     vs = [(r * math.cos(a), r * math.sin(a), z) for r, z in profile
-          for a in (a0 + (a1 - a0) * i / seg for i in range(n))]
-    fs = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
+          for a in (2 * math.pi * i / seg for i in range(seg))]
+    fs = [(j * seg + i, j * seg + (i + 1) % seg, (j + 1) * seg + (i + 1) % seg, (j + 1) * seg + i)
           for j in range(len(profile) - 1) for i in range(seg)]
     me = bpy.data.meshes.new(name)
     me.from_pydata(vs, [], fs)
@@ -286,14 +288,11 @@ cal = root("Calendar")
 metal = mat("steel", "#33383a", rough=.35, metal=.8)
 plate("Cal_board", cal, (0, .04, 1), rect(-W / 2, -H, W / 2, 0), .03, paper, paper)
 plate("Cal_nov", cal, (0, .03, 1), rect(-W / 2 + .01, -H + .01, W / 2 - .01, -.0), .004, mat("cal_nov", tex="177.jpg", rough=.7), paper)
-# January turns around the middle of the rings while its holes slide along the wire, from in front of the board to behind it, so it never cuts through.
-hinge = link(bpy.data.objects.new("Cal_hinge", None), cal, (0, .05, 1))
-jan = plate("Cal_jan", hinge, (0, -.032, 0), rect(-W / 2 + .01, -H - .01, W / 2 - .01, -.013), .004, mat("cal_jan", tex="176.jpg", rough=.5), paper)
-turn(hinge, "Flip", "X", -353, 0, 50)
-animate(jan, "Flip", "location", [(0, (0, -.032, 0)), (50, (0, .036, 0))])
+jan = plate("Cal_jan", cal, (0, 0, 1.03), rect(-W / 2 + .01, -H - .02, W / 2 - .01, -.03), .004, mat("cal_jan", tex="176.jpg", rough=.5), paper)
+turn(jan, "Flip", "X", -352, 0, 50)
 for i in range(12):
-    bpy.ops.mesh.primitive_torus_add(major_radius=.07, minor_radius=.009, major_segments=28, minor_segments=8)
-    finish(bpy.context.object, f"Cal_ring{i}", cal, metal, (-.44 + i * .08, .05, 1), (0, math.pi / 2, 0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=.05, minor_radius=.009, major_segments=20, minor_segments=8)
+    finish(bpy.context.object, f"Cal_ring{i}", cal, metal, (-.44 + i * .08, .03, 1.02), (0, math.pi / 2, 0))
 
 # ---- Sketch sheet and pencil ----
 sk = root("Sketch")
@@ -413,27 +412,73 @@ plate("Phone_camera", phone, (.27, .045, .68), round_rect(.36, .36, .09), .035, 
 for x, z in ((.19, .76), (.35, .76), (.27, .61)):
     cyl(f"Phone_lens{x}", phone, black, (x, .085, z), .06, .03, (math.pi / 2, 0, 0), .008)
 
-# ---- Bottle, after Radianto's render (172): the syrup rises, then the cap drops and screws on ----
-bottle = root("Bottle")
-syrup = mat("syrup", "#1a9412", rough=.04)
-lathe("Bottle_glass", bottle, mat("glass", "#eef7d8", rough=.03, alpha=.15),
-      [(0, .012), (.225, .012), (.25, 0), (.262, .02), (.262, .1), (.25, .14), (.25, 1.5), (.257, 1.53), (.25, 1.56), (.222, 1.64), (.13, 1.73), (.112, 1.8), (.085, 2.28)])
-lathe("Bottle_label", bottle, mat("label", tex="label.jpg", rough=.45), [(.254, .222), (.254, 1.426)], arc=(-168, -47))
-for n, base, start, end, profile in (("body", .05, 0, 34, [(0, 0), (.2, 0), (.235, .04), (.235, 1.5), (0, 1.5)]),
-                                     ("shoulder", 1.55, 34, 42, [(.235, 0), (.208, .08), (.118, .17), (0, .17)]),
-                                     ("neck", 1.72, 42, 50, [(.118, 0), (.1, .07), (.094, .2), (0, .2)])):
-    ob = lathe(f"Bottle_syrup_{n}", bottle, syrup, profile)
-    ob.location.z = base
-    animate(ob, "Fill", "scale", [(0, (.001,) * 3), (start - 1, (.001,) * 3)] * (start > 0) + [(start, (1, 1, .001)), (end, (1, 1, 1))])
-cap_ = cyl("Bottle_cap", bottle, mat("cap", "#e9d582", rough=.35), (0, 0, 2.32), .115, .16, bevel=.012)
-ring = cyl("Bottle_cap_ring", cap_, mat("cap"), (0, 0, -.045), .121, .035, bevel=.008)
-for a in range(24):  # grip
-    t = 2 * math.pi * a / 24
-    cube(f"Bottle_grip{a}", cap_, mat("cap"), (.115 * math.cos(t), .115 * math.sin(t), .02), (.008, .012, .085), 0, (0, 0, t))
-for fr, z in ((0, 3.1), (44, 3.1), (58, 2.4), (72, 2.32)):
-    cap_.location.z = z
-    cap_.keyframe_insert("location", frame=fr)
-turn(cap_, "Fill", "Z", -540, 44, 72)
+# ---- Monitor showing the bottle render ----
+mon = root("Monitor")
+plate("Monitor_body", mon, (0, -.04, .3), round_rect(2.06, 1.2, .05), .07, black, black, metal)
+plate("Monitor_screen", mon, (0, -.044, .3), rect(-.98, -.551, .98, .551), .003, mat("monitor_screen", tex="monitor.jpg", rough=.35), black)
+cube("Monitor_neck", mon, metal, (0, .08, -.38), (.16, .06, .72), .015)
+cube("Monitor_foot", mon, metal, (0, .04, -.74), (.75, .46, .035), .015)
+
+# ---- Computer desk, after Radianto's render (178): the parts land on the desk, then the screen and LED strip switch on ----
+desk = root("Desk")
+wood = mat("desk_wood", "#c27a35", rough=.55)
+shell, edge = mat("desk_shell", "#34373e", rough=.45, metal=.3), mat("desk_edge", "#7c818c", rough=.4, metal=.4)
+keys_, off = mat("desk_keys", "#3a3e47", rough=.5), mat("desk_off", "#14161b", rough=.2)
+top = plate("Desk_top", desk, (0, 0, 0), round_rect(3.3, 1.8, .16), .15, wood, wood)
+top.rotation_euler = (math.radians(-90), 0, 0)
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        cyl(f"Desk_leg{sx}{sy}", desk, black, (sx * 1.4, sy * .66, -.75), .06, 1.2)
+
+
+def part(name, loc, start):
+    """Group that drops onto the desk from frame `start`."""
+    g = link(bpy.data.objects.new(name, None), desk)
+    for fr, dz in ((0, .8), (start, .8), (start + 16, 0)):
+        g.location = (loc[0], loc[1], loc[2] + dz)
+        g.keyframe_insert("location", frame=fr)
+    animate(g, "Boot", "scale", [(0, (.001,) * 3), (start, (.001,) * 3), (start + 9, (1, 1, 1))])  # never 0: the exporter cannot place children of a parent without size
+    return g
+
+
+def switch_on(ob):
+    """Flickers like a lamp, then stays on."""
+    animate(ob, "Boot", "scale", [(f, (k, k, k)) for f, k in ((0, 0), (52, 0), (53, 1), (56, 1), (57, 0), (60, 0), (61, 1), (72, 1))])
+
+
+pad = part("Desk_pad", (-.3, -.33, 0), 2)
+cube("Desk_mat", pad, mat("desk_mat", "#5b616c", rough=.9), (0, 0, .008), (2.0, .92, .016), .006)
+scr = part("Desk_monitor", (-.45, .3, 0), 8)
+plate("Desk_panel", scr, (0, -.03, .82), round_rect(1.62, .95, .03), .06, black, black)
+plate("Desk_screen_off", scr, (0, -.033, .82), rect(-.77, -.433, .77, .433), .002, off, off)
+switch_on(plate("Desk_screen_on", scr, (0, -.037, .82), rect(-.77, -.433, .77, .433), .002, mat("desk_screen", "#000000", tex="desk_screen.jpg", emit=.8), black))
+cube("Desk_neck", scr, black, (0, .05, .24), (.15, .05, .46), .01)
+foot = plate("Desk_foot", scr, (0, 0, .016), [(-.42, -.3), (.42, -.3), (.14, .16), (-.14, .16)], .025, shell, black)
+foot.rotation_euler = (math.radians(-90), 0, 0)
+
+case_ = part("Desk_case", (1.12, .22, 0), 16)
+CW, CD, CH = .62, 1.1, 1.35
+for n, at, size in (("right", (CW / 2 - .015, 0, CH / 2), (.03, CD, CH)), ("back", (0, CD / 2 - .015, CH / 2), (CW, .03, CH)), ("top", (0, 0, CH - .015), (CW, CD, .03)),
+                    ("bottom", (0, 0, .02), (CW, CD, .04)), ("front", (0, -CD / 2 + .015, CH / 2), (CW, .03, CH))):
+    cube(f"Desk_case_{n}", case_, shell, at, size, .005)
+for n, at, size in (("a", (-CW / 2, -CD / 2 + .03, CH / 2), (.02, .05, CH)), ("b", (-CW / 2, 0, CH - .04), (.02, CD, .05)),
+                    ("board1", (.02, .06, .28), (.5, .85, .05)), ("board2", (.02, .1, .46), (.5, .75, .05)), ("board3", (.02, .16, .64), (.5, .6, .05))):
+    cube(f"Desk_case_{n}", case_, edge, at, size, .005)
+F = -CD / 2 - .004
+switch_on(plate("Desk_glow", case_, (0, F, CH / 2), rect(-CW / 2 + .005, -CH / 2 + .005, CW / 2 - .005, CH / 2 - .005), .002, mat("desk_glow", "#000000", tex="desk_glow.jpg", emit=1), black))
+bend = (.044, F - .012, .566)
+switch_on(tube("Desk_led_pink", case_, mat("led_pink", "#ff9df2", emit=1.6), [(-.216, F - .012, 1.256), bend], .014, smooth=False))
+switch_on(tube("Desk_led_green", case_, mat("led_green", "#a6ffa0", emit=1.6), [bend, (-.062, F - .012, .03)], .014, smooth=False))
+
+kb = part("Desk_keyboard", (-.42, -.45, .016), 26)
+cube("Desk_kb_body", kb, black, (0, 0, .03), (1.2, .4, .06), .015)
+for row in range(4):
+    cube(f"Desk_kb_row{row}", kb, keys_, (0, .132 - row * .088, .064), (1.12, .07, .02), .006)
+for col in range(1, 14):  # gaps that split the rows into keys
+    cube(f"Desk_kb_gap{col}", kb, black, (-.56 + col * .08, 0, .066), (.012, .36, .024), 0)
+mouse = part("Desk_mouse", (.5, -.4, .016), 34)
+ball("Desk_mouse_body", mouse, black, (0, 0, .03), (.075, .12, .05))
+ball("Desk_mouse_wheel", mouse, edge, (0, -.06, .068), (.01, .025, .012))
 
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "blender/objects.blend"))
 bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), export_format="GLB", export_apply=True,
@@ -442,7 +487,7 @@ bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/models/objects.glb"), expo
 # Contact sheet so the models can be checked without opening Blender.
 import sys
 if "--preview" in sys.argv:
-    for i, o in enumerate((box, book, bag, cal, sk, gate, phone, bottle)):
+    for i, o in enumerate((box, book, bag, cal, sk, gate, phone, mon, desk)):
         o.location = ((i % 4) * 2.6, 0, -(i // 4) * 2.9)
         if o.animation_data:
             for t in o.animation_data.nla_tracks:
